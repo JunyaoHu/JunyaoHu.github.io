@@ -110,9 +110,9 @@ for (const n of shown) {
 		box-sizing: border-box;
 		width: 100%;
 		min-width: 0;
-		padding: 0.16em 0.2em 0.04em; /* 上多下少：让底色块以字母的视觉中线为中心 */
-		border-radius: 4px;
-		font-size: 0.75rem;
+		padding: 0.22em 0.2em 0.1em; /* 上多下少：让底色块以字母的视觉中线为中心 */
+		border-radius: 3px;
+		font-size: 0.7rem;
 		font-weight: 600;
 		font-style: normal;
 		border: none;
@@ -131,8 +131,8 @@ for (const n of shown) {
 	}
 
 	.home-news__badge[data-category='study'] {
-		background: rgba(139, 92, 246, 0.13);
-		color: rgb(78, 42, 150);
+		background: rgba(100, 116, 139, 0.16);
+		color: rgb(51, 65, 85);
 	}
 
 	@media (max-width: 560px) {
@@ -211,25 +211,31 @@ for (const n of shown) {
 	}
 	:global(.home-news__item) {
 		display: grid;
-		grid-template-columns: 7ch 5rem minmax(0,1fr);
-		column-gap: 0.32rem;
+		grid-template-columns: 6.2rem 5.4rem minmax(0,1fr);
+		column-gap: 0.9rem;
 		row-gap: 0.15rem;
 		align-items: baseline; /* 日期、标签、正文首行共用一条基线 */
 		margin-bottom: 0;
-		padding: 0.45rem 0;
+		padding: 0.7rem 0.6rem;
+		margin-inline: -0.6rem;
 		line-height: 1.45;
 		border-bottom: 1px solid rgba(var(--gray), 0.14);
+		border-radius: 3px;
+		transition: background-color 0.2s ease;
+	}
+	:global(.home-news__item:hover) {
+		background: rgba(var(--black), 0.035);
 	}
 	:global(.home-news__item:last-child) {
 		border-bottom: none;
 		padding-bottom: 0.15rem;
 	}
 	:global(.home-news__date) {
-		font-weight: 600;
-		font-size: 0.75rem;
-		color: rgb(var(--black));
+		font-weight: 500;
+		font-size: 0.72rem;
+		color: rgb(var(--gray));
 		font-variant-numeric: tabular-nums;
-		letter-spacing: -0.02em;
+		letter-spacing: 0;
 		white-space: nowrap;
 	}
 	:global(.home-news__text) {
@@ -242,7 +248,8 @@ for (const n of shown) {
 	@media (max-width: 560px) {
 			:global(.home-news__item) {
 			display: block;
-			padding: 0.28rem 0 0.42rem;
+			margin-inline: 0;
+			padding: 0.4rem 0 0.55rem;
 			line-height: 1.55;
 			text-align: start;
 			border-bottom-color: rgba(var(--gray), 0.1);

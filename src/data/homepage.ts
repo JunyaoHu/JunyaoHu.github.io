@@ -6,11 +6,16 @@ import wechatQr from '@assets/wechat.png';
 export const homeHero = {
 	name: 'Junyao Hu',
 	nameZh: '胡钧耀',
+	/** 名字上方的一行小字 */
+	eyebrow: 'Ph.D. Student · PolyU Fashion & Textiles · Hong Kong',
 	tagline: 'I have a little dream to chase, and I have a long way to go.',
 	updated: 'Last updated: 2026-07-12',
 	/** 头像：换图时改 import 路径或文件名 */
 	avatar: avatarImage,
 };
+
+/** 首屏下方滚动条里的研究关键词 */
+export const focusKeywords = ['Art', 'Film', 'Video', 'Design', 'Fashion', 'Emotion', 'Virtual Try-On'];
 
 export type SocialLink = {
 	name: string;

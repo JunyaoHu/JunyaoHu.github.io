@@ -1,8 +1,8 @@
 ---
 title: 书生大模型实战营-L1-浦语提示词工程实践
 publishedDate: 2024-09-30 10:00:05
-tags: [大模型]
-category: 课外学习
+tags: [LLM]
+category: Self-Study
 ---
 
 # 本节任务要点

@@ -1,8 +1,8 @@
 ---
 title: 和鲸社区2022咸鱼打挺夏令营-机器学习原理与实践·闯关-作业答案与部分解析
 publishedDate: 2022-07-20 09:58:17
-tags: [机器学习]
-category: 课外学习
+tags: [Machine Learning]
+category: Self-Study
 ---
 
 # 第一关 - 逻辑回归

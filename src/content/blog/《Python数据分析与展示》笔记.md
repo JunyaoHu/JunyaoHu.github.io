@@ -2,8 +2,8 @@
 title: Python数据分析与展示
 slug: note-python-data
 publishedDate: 2022-02-09 10:00:00
-tags: [Python, 数据分析]
-category: 课外学习
+tags: [Python, Data Analysis]
+category: Self-Study
 ---
 
 >学习选择

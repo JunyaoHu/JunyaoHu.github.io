@@ -3,18 +3,30 @@ import { Image } from 'astro:assets';
 import type { CollectionEntry } from 'astro:content';
 import BaseHead from '../components/BaseHead.astro';
 import Comments from '../components/Comments.astro';
-import CopyrightCard from '../components/CopyrightCard.astro';
 import Footer from '../components/Footer.astro';
 import FormattedDate from '../components/FormattedDate.astro';
 import Header from '../components/Header.astro';
+import PostCitation from '../components/PostCitation.astro';
 import PostPagination from '../components/PostPagination.astro';
+import avatarImage from '@assets/avatar.jpg';
 
 interface PostNavInfo {
 	id: string;
 	title: string;
 }
 
+interface TocHeading {
+	depth: number;
+	slug: string;
+	text: string;
+}
+
 type Props = CollectionEntry<'blog'>['data'] & {
+	/** 文章 id（文件名去掉扩展名），用来拼 Citation 里的链接和引用键 */
+	postId?: string;
+	/** 正文的标题列表，用来生成左侧目录 */
+	headings?: TocHeading[];
+	translationHeadings?: TocHeading[];
 	prevPost?: PostNavInfo | null;
 	nextPost?: PostNavInfo | null;
 	/** 有译文时传入：译文的语言和标题；正文通过名为 translation 的 slot 传入 */
@@ -35,7 +47,28 @@ const {
 	lang: primaryLang = 'zh',
 	translation = null,
 	discussion = [],
+	postId,
+	headings = [],
+	translationHeadings = [],
 } = Astro.props;
+
+const AUTHOR = 'Junyao Hu';
+
+// 目录只收二、三级标题；少于 3 条就不显示
+const tocOf = (hs: TocHeading[]) => {
+	// 标题文字末尾会带上锚点链接的「#」，这里去掉
+	const list = hs
+		.filter((h) => h.depth === 2 || h.depth === 3)
+		.map((h) => ({ ...h, text: h.text.replace(/\s*#\s*$/, '') }));
+	return list.length >= 3 ? list : [];
+};
+const toc = tocOf(headings);
+const translationToc = translation ? tocOf(translationHeadings) : [];
+const hasToc = toc.length > 0 || translationToc.length > 0;
+
+// Citation 用英文标题（有英文译文时用译文的标题）
+const citationTitle = translation && translation.lang === 'en' ? translation.title : title;
+const citationUrl = postId ? new URL(`/blog/${postId}/`, Astro.site ?? Astro.url).href : Astro.url.href;
 
 const LANG_LABEL = { zh: '中文', en: 'EN' } as const;
 
@@ -58,19 +91,16 @@ function tagDisplay(t: string) {
 				margin: 0 auto;
 				box-sizing: border-box;
 			}
+			/* 封面图：放在标头下面、正文上面，和正文同宽 */
 			.hero-image {
-				width: min(860px, calc(100% - 2.25rem));
-				margin: 1.8rem auto 0;
+				margin: 0 0 3rem;
 			}
 			.hero-image img {
 				display: block;
 				margin: 0 auto;
-				border-radius: 12px;
+				border-radius: 4px;
 				width: 100%;
 				height: auto;
-				box-shadow:
-					0 1px 2px rgba(var(--black), 0.05),
-					0 8px 20px rgba(var(--gray), 0.1);
 			}
 			.prose {
 				width: min(840px, calc(100% - 1rem));
@@ -89,148 +119,296 @@ function tagDisplay(t: string) {
 				margin-top: 2.75rem;
 			}
 
-			/* ── 文章标头 ── */
+			/*
+			 * ── 文章标头 ──
+			 * 面包屑 → 日期（右边是中英切换）→ 大标题 → 摘要导语 → 作者头像 + 标签。
+			 * 不再用分隔线收尾，靠留白和正文分开。
+			 */
 			.post-header {
-				margin-bottom: 2.25rem;
+				margin: 2rem 0 3rem;
 			}
-
-			/* 标题 */
-			.post-header__title {
-				margin: 0 0 1rem;
-				font-size: clamp(1.6rem, 4vw, 2.1rem);
-				font-weight: 700;
-				line-height: 1.25;
-				letter-spacing: -0.03em;
-				color: rgb(var(--black));
-			}
-
-			/* 元信息块：两行（日期行 + 分类标签行） */
-			.post-header__meta {
-				display: flex;
-				flex-direction: column;
-				gap: 0.55rem;
-				margin-bottom: 1.6rem;
-			}
-
-			/* 单行容器 */
-			.post-header__meta-row {
+			.post-header__crumbs {
 				display: flex;
 				flex-wrap: wrap;
 				align-items: center;
-				gap: 0.35rem 0.7rem;
+				gap: 0.45rem;
+				margin: 0 0 1.9rem;
+				font-size: 0.8125rem;
+				font-weight: 500;
+				line-height: 1.3;
 			}
-
-			/* 日期 */
-			.post-header__date-group {
-				display: flex;
-				align-items: center;
-				gap: 0.35rem;
-				font-size: 0.8rem;
+			.post-header__crumb-sep {
+				color: rgba(var(--gray), 0.6);
+			}
+			/* 选择器前面的 main 是为了压过全站正文链接那条带负 margin 和悬停底色的规则 */
+			main .post-header .post-header__back,
+			main .post-header .post-header__crumb,
+			main .post-header .post-header__tag {
+				margin: 0;
+				padding: 0;
+				background: none;
+				text-decoration: none;
+				transition: color 0.15s ease;
+			}
+			main .post-header .post-header__back {
+				color: rgb(var(--black));
+				font-weight: 600;
+			}
+			main .post-header .post-header__crumb,
+			main .post-header .post-header__tag {
 				color: rgb(var(--gray));
 			}
-			.post-header__date-icon {
-				opacity: 0.65;
-				flex-shrink: 0;
+			main .post-header .post-header__back:hover,
+			main .post-header .post-header__crumb:hover,
+			main .post-header .post-header__tag:hover {
+				color: var(--accent);
+				background: none;
+			}
+
+			.post-header__top {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 1rem;
+				min-height: 2rem;
+				margin-bottom: 1rem;
+			}
+			.post-header__dates {
+				margin: 0;
+				font-size: 0.8125rem;
+				font-weight: 500;
+				line-height: 1.4;
+				font-variant-numeric: tabular-nums;
+				color: rgb(var(--gray-dark));
 			}
 			.post-header__updated {
-				font-size: 0.78rem;
-				font-style: italic;
-				color: color-mix(in oklch, rgb(var(--gray)) 70%, transparent 30%);
-			}
-			.post-header__meta-dot {
-				width: 3px;
-				height: 3px;
-				border-radius: 50%;
-				background: rgba(var(--gray), 0.32);
-				flex-shrink: 0;
+				color: rgb(var(--gray));
 			}
 
-			/* 分类/标签行的 label */
-			.post-header__meta-item {
-				display: inline-flex;
-				align-items: center;
-				gap: 0.4rem;
+			.post-header__title {
+				margin: 0;
+				font-size: clamp(2rem, 5.4vw, 2.9rem);
+				font-weight: 700;
+				line-height: 1.15;
+				letter-spacing: -0.035em;
+				color: rgb(var(--black));
+				text-wrap: balance;
 			}
-			.post-header__meta-label {
-				font-size: 0.72rem;
-				font-weight: 500;
-				letter-spacing: 0.03em;
-				color: rgba(var(--gray), 0.75);
-				white-space: nowrap;
-			}
-
-			/* 分类徽章 & 标签：统一尺寸基线 */
-			.post-header__category,
-			.post-header__tag {
-				display: inline-flex;
-				align-items: center;
-				padding: 0.5em 0.62em 0.28em;
-				margin: 0 0.1em;
-				font-size: 0.7rem;
-				font-weight: 500;
-				line-height: 1.2;
-				letter-spacing: 0.04em;
-				border-radius: 7px;
-				text-decoration: none;
+			/* 摘要导语：比正文大一号 */
+			.post-header .post-header__lead {
+				margin: 1.25rem 0 0;
+				font-size: clamp(1.05rem, 2.2vw, 1.2rem);
+				line-height: 1.55;
+				color: rgb(var(--gray-dark));
+				text-wrap: pretty;
 			}
 
-			/* 分类：accent 色调 */
-			.post-header__category {
-				font-weight: 600;
-				color: color-mix(in oklch, var(--accent) 85%, rgb(var(--gray-dark)) 15%);
-				background: color-mix(in oklch, var(--accent) 9%, transparent 91%);
-				border: 1px solid color-mix(in oklch, var(--accent) 20%, transparent 80%);
-			}
-			.post-header__category:hover {
-				background: color-mix(in oklch, var(--accent) 15%, transparent 85%);
-				border-color: color-mix(in oklch, var(--accent) 38%, transparent 62%);
-				color: var(--accent);
-			}
-
-			/* 标签：中性色调 */
-			.post-header__tag {
-				border: 1px solid rgba(var(--gray), 0.16);
-				background: rgba(255, 255, 255, 0.5);
-				color: color-mix(in oklch, rgb(var(--gray-dark)) 68%, rgb(var(--gray)) 32%);
-			}
-			.post-header__tag:hover {
-				border-color: color-mix(in oklch, var(--accent) 30%, rgba(var(--gray), 0.16) 70%);
-				background: color-mix(in oklch, var(--accent) 7%, rgba(255, 255, 255, 0.5) 93%);
-				color: color-mix(in oklch, var(--accent) 72%, rgb(var(--gray-dark)) 28%);
-			}
-
-			/* 标签组 */
-			.post-header__tags {
+			.post-header__byline {
 				display: flex;
 				flex-wrap: wrap;
 				align-items: center;
-				gap: 0.28rem 0.32rem;
+				justify-content: space-between;
+				gap: 0.6rem 1.5rem;
+				margin-top: 1.75rem;
+				font-size: 0.8125rem;
+			}
+			.post-header__author {
+				display: inline-flex;
+				align-items: center;
+				gap: 0.65rem;
+				font-weight: 500;
+				color: rgb(var(--black));
+			}
+			.post-header__author :global(.post-header__avatar) {
+				width: 2.1rem;
+				height: 2.1rem;
+				margin: 0;
+				border-radius: 50%;
+				object-fit: cover;
+			}
+			.post-header__tags {
+				display: inline-flex;
+				flex-wrap: wrap;
+				gap: 0.2rem 0.75rem;
+			}
+			main .post-header .post-header__tag {
+				font-weight: 500;
+			}
+			main .post-header .post-header__tag:hover {
+				text-decoration: underline;
+				text-underline-offset: 0.2em;
 			}
 
-			/* 渐变分隔线 */
-			.post-header__divider {
-				border: none;
-				height: 1px;
-				background: linear-gradient(
-					to right,
-					color-mix(in oklch, var(--accent) 35%, transparent 65%),
-					rgba(var(--gray), 0.15) 55%,
-					transparent
-				);
+			/*
+			 * ── 正文 + 左侧目录 ──
+			 * 目录挂在正文栏的左外侧，随页面滚动吸顶；屏幕不够宽（< 1300px）时不显示。
+			 * 当前读到的小节由下面的脚本加上 .is-active。
+			 */
+			.post-body {
+				position: relative;
+			}
+			.post-toc {
+				display: none;
+			}
+			/*
+			 * 窄屏（< 1300px）放不下侧栏：目录变成右下角的悬浮按钮（在「回到顶部」按钮上方），
+			 * 点开后在按钮上方弹出目录面板，随时可用。点其中一项、点面板外面或按 Esc 会收起。
+			 */
+			.post-toc-inline {
+				position: fixed;
+				z-index: 91;
+				right: max(1rem, env(safe-area-inset-right, 0px));
+				bottom: calc(max(1.25rem, env(safe-area-inset-bottom, 0px)) + 2.65rem + 0.6rem);
+			}
+			.post-toc-inline__summary {
+				display: grid;
+				place-items: center;
+				width: 2.65rem;
+				height: 2.65rem;
+				border: 1px solid rgba(var(--gray), 0.18);
+				border-radius: 999px;
+				background: color-mix(in oklch, #fff 94%, rgb(var(--gray-light)) 6%);
+				box-shadow:
+					0 1px 2px rgba(var(--black), 0.06),
+					0 6px 18px rgba(var(--gray), 0.16);
+				color: rgb(var(--gray-dark));
+				cursor: pointer;
+				list-style: none;
+				user-select: none;
+				-webkit-tap-highlight-color: transparent;
+				transition:
+					color 0.18s ease,
+					background-color 0.18s ease,
+					border-color 0.18s ease;
+			}
+			.post-toc-inline__summary::-webkit-details-marker {
+				display: none;
+			}
+			.post-toc-inline__summary:hover,
+			.post-toc-inline[open] .post-toc-inline__summary {
+				color: var(--accent);
+				background: color-mix(in oklch, var(--accent) 10%, #fff 90%);
+				border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+			}
+			.post-toc-inline__summary svg {
+				width: 1.25rem;
+				height: 1.25rem;
+				fill: none;
+				stroke: currentColor;
+				stroke-width: 1.9;
+				stroke-linecap: round;
+				stroke-linejoin: round;
+			}
+			/* 面板：贴着按钮上方向左展开 */
+			.post-toc-inline__nav {
+				position: absolute;
+				right: 0;
+				bottom: calc(100% + 0.6rem);
+				width: min(19rem, calc(100vw - 2rem));
+				box-sizing: border-box;
+				display: flex;
+				flex-direction: column;
+				max-height: min(60vh, 26rem);
+				overflow-y: auto;
+				overscroll-behavior: contain;
+				padding: 0 0.5rem 0.6rem;
+				background: #fff;
+				border: 1px solid rgba(var(--gray), 0.18);
+				border-radius: 8px;
+				box-shadow: 0 12px 32px rgba(var(--black), 0.14);
+			}
+			.post-toc-inline__nav::before {
+				content: 'On this page';
+				position: sticky;
+				top: 0;
+				margin: 0 -0.5rem 0.2rem;
+				padding: 0.85rem 1.05rem 0.55rem;
+				background: #fff;
+				font-size: 0.6875rem;
+				font-weight: 600;
+				letter-spacing: 0.1em;
+				text-transform: uppercase;
+				color: rgb(var(--gray));
+			}
+			main .post-toc-inline .post-toc-inline__link {
 				margin: 0;
+				padding: 0.42rem 0.55rem;
+				border-radius: 4px;
+				font-size: 0.875rem;
+				line-height: 1.4;
+				color: rgb(var(--gray-dark));
+				background: none;
+				text-decoration: none;
+			}
+			main .post-toc-inline .post-toc-inline__link--sub {
+				padding-left: 1.5rem;
+				color: rgb(var(--gray));
+			}
+			main .post-toc-inline .post-toc-inline__link:hover {
+				color: var(--accent);
+				background: color-mix(in srgb, var(--accent) 8%, transparent);
+			}
+			main .post-toc-inline .post-toc-inline__link.is-active {
+				color: var(--accent);
+				font-weight: 600;
+			}
+			@media (min-width: 1300px) {
+				.post-toc-inline {
+					display: none;
+				}
+				.post-toc {
+					display: block;
+					position: absolute;
+					top: 0;
+					right: calc(100% + 2.25rem);
+					width: 11.5rem;
+					height: 100%;
+				}
+				.post-toc__nav {
+					position: sticky;
+					top: 5.5rem;
+					display: flex;
+					flex-direction: column;
+					max-height: calc(100vh - 7rem);
+					overflow-y: auto;
+					padding-left: 0.9rem;
+					border-left: 1px solid rgba(var(--gray), 0.22);
+				}
+				main .post-toc .post-toc__link {
+					margin: 0 0 0 calc(-0.9rem - 1px);
+					padding: 0.32rem 0 0.32rem 0.9rem;
+					border-left: 1px solid transparent;
+					font-size: 0.78rem;
+					line-height: 1.4;
+					color: rgb(var(--gray));
+					background: none;
+					text-decoration: none;
+					transition:
+						color 0.15s ease,
+						border-color 0.15s ease;
+				}
+				main .post-toc .post-toc__link--sub {
+					padding-left: 1.7rem;
+				}
+				main .post-toc .post-toc__link:hover {
+					color: rgb(var(--black));
+					background: none;
+				}
+				main .post-toc .post-toc__link.is-active {
+					color: var(--accent);
+					border-left-color: var(--accent);
+				}
 			}
 
 			@media (prefers-reduced-motion: reduce) {
-				.post-header__category,
-				.post-header__tag {
+				.post-header__back,
+				.post-header__crumb,
+				.post-header__tag,
+				.post-toc__link {
 					transition: none;
 				}
 			}
 			@media (max-width: 720px) {
-				.hero-image {
-					width: min(860px, calc(100% - 1rem));
-					margin-top: 1.1rem;
-				}
 				.prose {
 					width: calc(100% - 0.5rem);
 					padding: 0.25rem;
@@ -240,7 +418,7 @@ function tagDisplay(t: string) {
 			.post-lang {
 				display: inline-flex;
 				gap: 2px;
-				margin-bottom: 0.9rem;
+				margin: 0;
 				padding: 3px;
 				border-radius: 999px;
 				background: rgb(var(--gray-light));
@@ -306,19 +484,37 @@ function tagDisplay(t: string) {
 		<Header />
 		<main>
 			<article>
-				<div class="hero-image">
-					{heroImage && <Image width={1020} height={510} src={heroImage} alt="" />}
-				</div>
 				<div class="prose">
 					<header class="post-header">
-						{
-							translation && (
-								<div class="post-lang" role="group" aria-label="Language">
-									<button type="button" data-set-lang={primaryLang}>{LANG_LABEL[primaryLang]}</button>
-									<button type="button" data-set-lang={translation.lang}>{LANG_LABEL[translation.lang]}</button>
-								</div>
-							)
-						}
+						<p class="post-header__crumbs">
+							<a class="post-header__back" href="/blog/">Blog</a>
+							{category && (
+								<>
+									<span class="post-header__crumb-sep" aria-hidden="true">›</span>
+									<a class="post-header__crumb" href={`/blog/category/${encodeURIComponent(category.trim())}/`}>
+										{category.trim()}
+									</a>
+								</>
+							)}
+						</p>
+						<div class="post-header__top">
+							<p class="post-header__dates">
+								<FormattedDate date={publishedDate} />
+								{updatedDate && (
+									<span class="post-header__updated">
+										· Updated <FormattedDate date={updatedDate} />
+									</span>
+								)}
+							</p>
+							{
+								translation && (
+									<div class="post-lang" role="group" aria-label="Language">
+										<button type="button" data-set-lang={primaryLang}>{LANG_LABEL[primaryLang]}</button>
+										<button type="button" data-set-lang={translation.lang}>{LANG_LABEL[translation.lang]}</button>
+									</div>
+								)
+							}
+						</div>
 						<h1 class="post-header__title">
 							{translation ? (
 								<>
@@ -329,71 +525,93 @@ function tagDisplay(t: string) {
 								title
 							)}
 						</h1>
-						<div class="post-header__meta">
-							{/* 第一行：日期 */}
-							<div class="post-header__meta-row">
-								<span class="post-header__date-group">
-									<svg class="post-header__date-icon" xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-									<FormattedDate date={publishedDate} />
-								</span>
-								{
-									updatedDate && (
-										<>
-											<span class="post-header__meta-dot" aria-hidden="true" />
-											<span class="post-header__updated">
-												更新于 <FormattedDate date={updatedDate} />
-											</span>
-										</>
-									)
-								}
-							</div>
-							{/* 第二行：分类 + 标签 */}
+						{description && description.trim() && <p class="post-header__lead">{description}</p>}
+						<div class="post-header__byline">
+							<span class="post-header__author">
+								<Image class="post-header__avatar" src={avatarImage} alt="" width={80} height={80} />
+								<span>By {AUTHOR}</span>
+							</span>
 							{
-								(category || (tags && tags.length > 0)) && (
-									<div class="post-header__meta-row">
-										{category && (
-											<span class="post-header__meta-item">
-												<span class="post-header__meta-label">Category</span>
-												<a
-													class="post-header__category"
-													href={`/blog/category/${encodeURIComponent(category.trim())}/`}
-												>
-													{category.trim()}
-												</a>
-											</span>
-										)}
-										{category && tags && tags.length > 0 && (
-											<span class="post-header__meta-dot" aria-hidden="true" />
-										)}
-										{tags && tags.length > 0 && (
-											<span class="post-header__meta-item">
-												<span class="post-header__meta-label">Tags</span>
-												<div class="post-header__tags">
-													{tags.map((t) => (
-														<a
-															class="post-header__tag"
-															href={`/blog/tag/${tagSlug(t)}/`}
-														>
-															#{tagDisplay(t)}
-														</a>
-													))}
-												</div>
-											</span>
-										)}
-									</div>
+								tags && tags.length > 0 && (
+									<span class="post-header__tags">
+										{tags.map((t) => (
+											<a class="post-header__tag" href={`/blog/tag/${tagSlug(t)}/`}>
+												#{tagDisplay(t)}
+											</a>
+										))}
+									</span>
 								)
 							}
 						</div>
-						<hr class="post-header__divider" />
 					</header>
-					{translation ? (
-						<>
-							<div data-lang-pane={primaryLang}><slot /></div>
-							<div data-lang-pane={translation.lang} lang={translation.lang === 'zh' ? 'zh-Hans' : 'en'}><slot name="translation" /></div>
-						</>
-					) : (
-						<slot />
-					)}
+					{
+						heroImage && (
+							<div class="hero-image">
+								<Image width={1020} height={510} src={heroImage} alt="" />
+							</div>
+						)
+					}
+					<div class="post-body">
+						{
+							hasToc && (
+								<details class="post-toc-inline">
+									<summary class="post-toc-inline__summary" aria-label="On this page" title="On this page">
+										<svg viewBox="0 0 24 24" aria-hidden="true">
+											<path d="M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01" />
+											<path d="M9 6.5h10.5M9 12h10.5M9 17.5h7" />
+										</svg>
+									</summary>
+									{[
+										{ list: toc, lang: translation ? primaryLang : undefined },
+										{ list: translationToc, lang: translation?.lang },
+									].map(
+										({ list, lang }) =>
+											list.length > 0 && (
+												<nav class="post-toc-inline__nav" data-lang-pane={lang}>
+													{list.map((h) => (
+														<a
+															class:list={['post-toc-inline__link', h.depth === 3 && 'post-toc-inline__link--sub']}
+															href={`#${h.slug}`}
+														>
+															{h.text}
+														</a>
+													))}
+												</nav>
+											),
+									)}
+								</details>
+							)
+						}
+						{
+							hasToc && (
+								<aside class="post-toc" aria-label="On this page">
+									{[
+										{ list: toc, lang: translation ? primaryLang : undefined },
+										{ list: translationToc, lang: translation?.lang },
+									].map(
+										({ list, lang }) =>
+											list.length > 0 && (
+												<nav class="post-toc__nav" data-lang-pane={lang}>
+													{list.map((h) => (
+														<a class:list={['post-toc__link', h.depth === 3 && 'post-toc__link--sub']} href={`#${h.slug}`}>
+															{h.text}
+														</a>
+													))}
+												</nav>
+											),
+									)}
+								</aside>
+							)
+						}
+						{translation ? (
+							<>
+								<div data-lang-pane={primaryLang}><slot /></div>
+								<div data-lang-pane={translation.lang} lang={translation.lang === 'zh' ? 'zh-Hans' : 'en'}><slot name="translation" /></div>
+							</>
+						) : (
+							<slot />
+						)}
+					</div>
 					{
 						discussion.length > 0 && (
 							<p class="post-discussion">
@@ -404,15 +622,55 @@ function tagDisplay(t: string) {
 							</p>
 						)
 					}
-					<CopyrightCard
-						publishedDate={publishedDate}
-						updatedDate={updatedDate}
-					/>
+					<PostCitation title={citationTitle} author={AUTHOR} date={publishedDate} url={citationUrl} postId={postId} />
 					<PostPagination prevPost={prevPost} nextPost={nextPost} />
 					<Comments enabled={comment} />
 				</div>
 			</article>
 		</main>
 		<Footer />
+		<script>
+			// 窄屏的悬浮目录：点其中一项、点面板外面或按 Esc 都会收起
+			document.querySelectorAll<HTMLDetailsElement>('.post-toc-inline').forEach((d) => {
+				d.addEventListener('click', (e) => {
+					if ((e.target as HTMLElement).closest('.post-toc-inline__link')) d.open = false;
+				});
+				document.addEventListener('click', (e) => {
+					if (d.open && !d.contains(e.target as Node)) d.open = false;
+				});
+				document.addEventListener('keydown', (e) => {
+					if (e.key === 'Escape') d.open = false;
+				});
+			});
+
+			// 目录（侧栏和悬浮面板共用）：高亮当前读到的小节
+			const links = [...document.querySelectorAll<HTMLAnchorElement>('.post-toc__link, .post-toc-inline__link')];
+			if (links.length) {
+				const pairs = links
+					.map((link) => ({ link, target: document.getElementById(decodeURIComponent(link.hash.slice(1))) }))
+					.filter((p): p is { link: HTMLAnchorElement; target: HTMLElement } => !!p.target);
+				let ticking = false;
+				const update = () => {
+					ticking = false;
+					let current: HTMLElement | null = null;
+					for (const { target } of pairs) {
+						if (!target.offsetParent) continue; // 另一种语言的正文是隐藏的
+						if (target.getBoundingClientRect().top <= 120) current = target;
+					}
+					for (const { link, target } of pairs) link.classList.toggle('is-active', target === current);
+				};
+				window.addEventListener(
+					'scroll',
+					() => {
+						if (!ticking) {
+							ticking = true;
+							requestAnimationFrame(update);
+						}
+					},
+					{ passive: true },
+				);
+				update();
+			}
+		</script>
 	</body>
 </html>

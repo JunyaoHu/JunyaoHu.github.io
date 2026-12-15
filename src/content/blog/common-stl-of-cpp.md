@@ -1,8 +1,8 @@
 ---
 title: C++常用STL
 publishedDate: 2022-08-04 18:20:34
-tags: [数据结构, C++]
-category: 课外学习
+tags: [Data Structures, C++]
+category: Self-Study
 ---
 
 >没有一次性总结完，做一道题总结一点。

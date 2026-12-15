@@ -1,8 +1,8 @@
 ---
 title: 推免一周年丨人生轨迹可以由自己选择吗？
 publishedDate: 2023-10-01 20:56:00
-tags: [学习方法论, 人生心态, 编程生活录]
-category: 生活杂记
+tags: [Learning, Mindset, Coding Life]
+category: Life
 ---
 
 >献给所有正在、曾经、期待保研的推免生们。

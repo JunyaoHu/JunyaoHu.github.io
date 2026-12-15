@@ -2,7 +2,7 @@
 title: 中国矿业大学2020-2021-1高级语言程序设计实验期末考题
 publishedDate:  2020-12-23 21:12:00
 tags: [C++]
-category: CUMT课程笔记
+category: Course Notes
 ---
 
 # 期末测试一：字符串处理

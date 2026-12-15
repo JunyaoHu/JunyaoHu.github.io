@@ -1,8 +1,8 @@
 ---
 title: 书生大模型实战营-茴香豆：企业级知识问答工具实践
 publishedDate: 2024-10-03 08:00:00
-tags: [大模型]
-category: 课外学习
+tags: [LLM]
+category: Self-Study
 ---
 
 # 本节任务要点

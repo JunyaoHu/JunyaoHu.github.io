@@ -1,8 +1,8 @@
 ---
 title: 草稿示例
 publishedDate: 1970-01-01
-tags: [Markdown, 博客, 演示]
-category: 文章示例
+tags: [Markdown, Blog, Demo]
+category: Examples
 draft: true
 ---
 

@@ -1,8 +1,8 @@
 ---
 title: 李宏毅机器学习 | Datawhale202208 组队学习
 publishedDate: 2022-08-14 09:52:37
-tags: [机器学习, 深度学习]
-category: 课外学习
+tags: [Machine Learning, Deep Learning]
+category: Self-Study
 heroImage: 'images/test.jpg'
 ---
 

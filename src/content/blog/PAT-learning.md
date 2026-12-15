@@ -1,8 +1,8 @@
 ---
 title: PAT刷题（看题）笔记
 publishedDate: 2022-08-30 19:28:22
-tags: [PAT, 程序设计, 算法, C++]
-category: 刷题记录
+tags: [PAT, Programming, Algorithms, C++]
+category: Coding Practice
 ---
 
 >**参考资料**

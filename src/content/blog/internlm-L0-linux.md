@@ -1,8 +1,8 @@
 ---
 title: 书生大模型实战营-L0-Linux基础知识
 publishedDate: 2024-09-30 10:00:00
-tags: [大模型]
-category: 课外学习
+tags: [LLM]
+category: Self-Study
 ---
 
 # 本节任务要点

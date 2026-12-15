@@ -1,8 +1,8 @@
 ---
 title: 书生大模型实战营-L1-8G显存玩转书生大模型Demo
 publishedDate: 2024-09-30 10:00:04
-tags: [大模型]
-category: 课外学习
+tags: [LLM]
+category: Self-Study
 ---
 
 # 本节任务要点

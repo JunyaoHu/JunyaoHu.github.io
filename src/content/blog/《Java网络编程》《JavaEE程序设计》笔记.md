@@ -3,7 +3,7 @@ title: 《Java网络编程》《JavaEE程序设计》笔记
 slug: note-java
 publishedDate: 2021-12-30 14:23:23
 tags: [Java]
-category: CUMT课程笔记
+category: Course Notes
 ---
 
 # Java语言基础

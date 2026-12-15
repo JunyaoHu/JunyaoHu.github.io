@@ -5,12 +5,14 @@ import Header from '../components/Header.astro';
 import HomeAvatar from '../components/home/HomeAvatar.astro';
 import HomeWelcomeContent from '../content/home/HomeWelcomeContent.md';
 import HomeServiceContent from '../content/home/HomeService.md';
+import HomeKeywords from '../components/home/HomeKeywords.astro';
 import HomeNews from '../components/home/HomeNews.astro';
 import HomePublications from '../components/home/HomePublications.astro';
 import HomeAcademicService from '../components/home/HomeAcademicService.astro';
 import HomeBlog from '../components/home/HomeBlog.astro';
 import Comments from '../components/Comments.astro';
 import {
+	focusKeywords,
 	homeHero,
 	newsItems,
 	publicationsGlobalNote,
@@ -39,6 +41,7 @@ const latestPosts = siteVisibility.blog ? (await getListedPosts()).filter((p) =>
 				<HomeAvatar
 					name={homeHero.name}
 					nameZh={homeHero.nameZh}
+					eyebrow={homeHero.eyebrow}
 					tagline={homeHero.tagline}
 					avatar={homeHero.avatar}
 					socialLinks={socialLinks}
@@ -46,6 +49,8 @@ const latestPosts = siteVisibility.blog ? (await getListedPosts()).filter((p) =>
 				>
 					<HomeWelcomeContent />
 				</HomeAvatar>
+
+				<HomeKeywords keywords={focusKeywords} />
 
 				<HomeNews items={newsItems} limit={5} moreHref="/news" />
 
@@ -65,6 +70,29 @@ const latestPosts = siteVisibility.blog ? (await getListedPosts()).filter((p) =>
 			</div>
 		</main>
 		<Footer />
+		<script>
+			// 各栏目滚动到视口时淡入上移；没有 JS 或用户要求减少动效时保持直接可见
+			const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+			const sections = document.querySelectorAll<HTMLElement>('main.home .home-section');
+			if (!reduce && 'IntersectionObserver' in window) {
+				const io = new IntersectionObserver(
+					(entries) => {
+						for (const e of entries) {
+							if (!e.isIntersecting) continue;
+							e.target.classList.add('is-in');
+							io.unobserve(e.target);
+						}
+					},
+					{ rootMargin: '0px 0px -8% 0px' },
+				);
+				sections.forEach((el) => {
+					// 首屏内已经可见的栏目不做动画，避免一打开就闪
+					if (el.getBoundingClientRect().top < window.innerHeight) return;
+					el.classList.add('will-reveal');
+					io.observe(el);
+				});
+			}
+		</script>
 	</body>
 </html>
 
@@ -75,12 +103,16 @@ const latestPosts = siteVisibility.blog ? (await getListedPosts()).filter((p) =>
 	 */
 	main.home {
 		--home-inner-max-pct: 88%;
-		--home-inner-max-px: 960px;
+		--home-inner-max-px: 1000px;
 		width: 100%;
 		max-width: 100%;
 		box-sizing: border-box;
 		margin-inline: auto;
-		padding: 2.5rem min(1rem, 4vw) 4rem;
+		padding: 1.5rem min(1rem, 4vw) 4rem;
+		/* 栏目标题前的编号 01 / 02 … */
+		counter-reset: home-section;
+		/* 社交图标悬停反白时的前景色 */
+		--paper: #fff;
 	}
 	.home__inner {
 		width: min(var(--home-inner-max-pct), var(--home-inner-max-px));
@@ -89,44 +121,70 @@ const latestPosts = siteVisibility.blog ? (await getListedPosts()).filter((p) =>
 		box-sizing: border-box;
 	}
 
+	/* —— 栏目 —— */
 	:global(.home-section) {
-		margin-bottom: 2.75rem;
+		margin-bottom: 4rem;
 	}
-	:global(.home-section__title) {
-		margin: 0 0 1rem;
-		font-size: 1.5rem;
+	:global(.home-section.will-reveal) {
+		opacity: 0;
+		transform: translateY(1.25rem);
+		transition:
+			opacity 0.7s ease,
+			transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+	}
+	:global(.home-section.will-reveal.is-in) {
+		opacity: 1;
+		transform: none;
+	}
+
+	/* 栏目标题：编号 + 衬线大标题，右侧是「All news / All posts」小链接 */
+	:global(.home-section__title),
+	:global(main.home .comments-section__title) {
+		display: flex;
+		/* 窄屏上标题和右侧链接放不下一行时，链接折到下一行（仍靠右） */
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0.3rem 0.9rem;
+		margin: 0 0 1.25rem;
+		padding-bottom: 0.6rem;
+		border-bottom: 1px solid rgb(var(--black));
+		font-size: clamp(1.4rem, 3.2vw, 1.65rem);
 		font-weight: 700;
-		line-height: 1.2;
-		letter-spacing: -0.02em;
-		padding-bottom: 0.35em;
-		position: relative;
-		border-bottom: 1px solid rgba(var(--gray), 0.2);
+		line-height: 1.15;
+		letter-spacing: -0.025em;
 		color: rgb(var(--black));
 	}
-
-	/* 标题右侧的「All news / All posts」小链接 */
-	:global(.home-section__title) {
-		display: flex;
-		align-items: baseline;
-		justify-content: space-between;
-		gap: 1rem;
+	:global(main.home .home-section__title::before),
+	:global(main.home .comments-section__title::before) {
+		counter-increment: home-section;
+		content: counter(home-section, decimal-leading-zero);
+		font-size: 0.72rem;
+		font-weight: 500;
+		letter-spacing: 0.08em;
+		color: var(--accent-ink);
+		/* 让小号编号的顶端和大标题的大写字母顶端对齐 */
+		align-self: flex-start;
+		margin-top: 0.45em;
 	}
 	:global(.home-section__more) {
-		font-size: 0.875rem;
+		/* !important：全站正文链接有一条负 margin 的规则，优先级更高，会把这里的 auto 盖掉 */
+		margin-left: auto !important;
+		font-size: 0.68rem;
 		font-weight: 500;
-		letter-spacing: 0;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
 		white-space: nowrap;
+		text-decoration: none;
+		color: rgb(var(--gray-dark));
 	}
-
-	/* 标题下的细线左端叠一小段主题色，代替原来的整条粗线 */
-	:global(.home-section__title::after) {
-		content: '';
-		position: absolute;
-		left: 0;
-		bottom: -1px;
-		width: 2.75rem;
-		height: 2px;
-		background: var(--accent);
+	:global(.home-section__more::after) {
+		content: '→';
+		display: inline-block;
+		margin-left: 0.5em;
+		transition: transform 0.2s ease;
+	}
+	:global(.home-section__more:hover::after) {
+		transform: translateX(0.3em);
 	}
 
 	:global(.home-prose) {
@@ -137,18 +195,20 @@ const latestPosts = siteVisibility.blog ? (await getListedPosts()).filter((p) =>
 	}
 
 	:global(.home-pubs__intro) {
-		font-size: 0.95rem;
+		font-size: 0.82rem;
 		color: rgb(var(--gray));
-		margin: 0 0 1em;
+		margin: 0 0 1.1em;
 	}
 
 	/* Academic Service：正文来自 HomeService.md，小节用 h3 */
 	:global(.home-service .home-prose h3) {
-		margin: 1.35rem 0 0.5em;
-		font-size: 1.2rem;
-		font-weight: 700;
+		margin: 1.6rem 0 0.7em;
+		font-size: 0.72rem;
+		font-weight: 500;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
 		line-height: 1.3;
-		color: rgb(var(--black));
+		color: rgb(var(--gray));
 	}
 	:global(.home-service .home-prose h3:first-child) {
 		margin-top: 0;
@@ -157,4 +217,9 @@ const latestPosts = siteVisibility.blog ? (await getListedPosts()).filter((p) =>
 		margin-bottom: 0.35em;
 	}
 
+	@media (max-width: 760px) {
+		:global(.home-section) {
+			margin-bottom: 3rem;
+		}
+	}
 </style>

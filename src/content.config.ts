@@ -14,9 +14,9 @@ const blog = defineCollection({
 			publishedDate: z.coerce.date(),
 			updatedDate: z.coerce.date().optional(),
 			heroImage: z.optional(image()),
-			/** 列表卡片上的分类文案，如「博客指南」 */
+			/** 分类，统一用英文（如 Self-Study、Course Notes、Projects），这样中英文页面都能用 */
 			category: z.string().optional().default(''),
-			/** 列表卡片底部标签，无需写 # */
+			/** 标签，统一用英文，无需写 # */
 			tags: z.array(z.string()).optional().default([]),
 			/** 为 false 时不显示该文评论区 */
 			comment: z.boolean().optional().default(true),

@@ -1,8 +1,8 @@
 ---
 title: 内网穿透配置
 publishedDate: 2023-10-5 18:00:00
-tags: [计算机网络]
-category: 课外学习
+tags: [Networking]
+category: Self-Study
 ---
 
 > 免责声明：仅供学习计算机网络知识，内网穿透有风险，请谨慎对待。实验室学生有义务保障实验室网络安全，保护实验室设备资产。

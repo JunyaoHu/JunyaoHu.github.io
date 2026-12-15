@@ -1,8 +1,8 @@
 ---
 title: 基于TCP的Qt通信上位机软件 - 航天智慧物流2022
 publishedDate: 2022-09-12 15:55:22
-tags: [计算机网络, Qt]
-category: 开发项目
+tags: [Networking, Qt]
+category: Projects
 ---
 
 # 理论基础

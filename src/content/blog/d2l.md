@@ -1,8 +1,8 @@
 ---
 title: 《动手学深度学习》笔记
 publishedDate: 2022-06-20 09:14:34
-tags: [机器学习, 深度学习]
-category: 课外学习
+tags: [Machine Learning, Deep Learning]
+category: Self-Study
 ---
 
 >参考资料

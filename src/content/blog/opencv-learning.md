@@ -1,8 +1,8 @@
 ---
 title: OpenCV学习 (English Version)
 publishedDate: 2022-08-05 20:24:01
-tags: [图像处理, OpenCV]
-category: 课外学习
+tags: [Image Processing, OpenCV]
+category: Self-Study
 ---
 
 > 学习网站：https://learnopencv.com/

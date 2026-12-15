@@ -9,6 +9,8 @@ interface Props {
 	nameZh?: string;
 	/** 头像栏底部的单位信息：单位名一行，职位/院系一行 */
 	affiliation?: { org: string; detail?: string; url?: string };
+	/** 名字上方的一行小字，如身份 / 单位 */
+	eyebrow?: string;
 	tagline?: string;
 	avatar: ImageMetadata;
 	alt?: string;
@@ -16,7 +18,7 @@ interface Props {
 	updated?: string;
 }
 
-const { name, nameZh, affiliation, tagline, avatar, alt = '', socialLinks, updated } = Astro.props;
+const { name, nameZh, eyebrow, tagline, avatar, alt = '', socialLinks, updated } = Astro.props;
 
 function socialHref(url: string) {
 	if (/^https?:\/\//i.test(url) || url.startsWith('mailto:')) return url;
@@ -37,10 +39,20 @@ function socialTargetBlank(s: SocialLink) {
 }
 ---
 
-<!-- 首屏两栏：左边是头像、社交图标、单位；右边是名字和自我介绍（slot） -->
+<!-- 首屏：宽屏时左边是名字、座右铭、自我介绍和社交图标，右边是头像；窄屏时头像缩小排在名字左边，其余内容在下面占满整行 -->
 <section class="home-hero" aria-label="Profile">
-	<aside class="home-hero__side">
-		<Image class="home-hero__avatar" src={avatar} alt={alt || name} width={176} height={176} />
+	<div class="home-hero__text">
+		<div class="home-hero__head">
+			{eyebrow && <p class="home-hero__eyebrow">{eyebrow}</p>}
+			<h1 class="home-hero__name">
+				{name}
+				{nameZh && <span class="home-hero__name-zh">{nameZh}</span>}
+			</h1>
+		</div>
+		{tagline && <p class="home-hero__tagline">{tagline}</p>}
+		<div class="home-hero__bio home-prose">
+			<slot />
+		</div>
 		{
 			socialLinks && socialLinks.length > 0 && (
 				<div class="home-hero__social" role="list">
@@ -66,32 +78,13 @@ function socialTargetBlank(s: SocialLink) {
 				</div>
 			)
 		}
-		{
-			affiliation && (
-				<p class="home-hero__affiliation">
-					{affiliation.url ? (
-						<a class="home-hero__org" href={affiliation.url} target="_blank" rel="noopener noreferrer">
-							{affiliation.org}
-						</a>
-					) : (
-						<span class="home-hero__org">{affiliation.org}</span>
-					)}
-					{affiliation.detail && <span class="home-hero__org-detail">{affiliation.detail}</span>}
-				</p>
-			)
-		}
-		{updated && <p class="home-hero__updated">{updated}</p>}
-	</aside>
-	<div class="home-hero__text">
-		<h1 class="home-hero__name">
-			{name}
-			{nameZh && <span class="home-hero__name-zh">{nameZh}</span>}
-		</h1>
-		{tagline && <p class="home-hero__tagline">{tagline}</p>}
-		<div class="home-hero__bio home-prose">
-			<slot />
-		</div>
 	</div>
+	<figure class="home-hero__portrait">
+		<div class="home-hero__frame">
+			<Image class="home-hero__avatar" src={avatar} alt={alt || name} width={500} height={500} loading="eager" />
+		</div>
+		{updated && <figcaption class="home-hero__updated">{updated}</figcaption>}
+	</figure>
 </section>
 
 <script>
@@ -116,64 +109,60 @@ function socialTargetBlank(s: SocialLink) {
 <style>
 	.home-hero {
 		display: grid;
-		grid-template-columns: 12rem minmax(0, 1fr);
-		gap: 1.5rem 3rem;
-		align-items: start;
-		margin-bottom: 2.75rem;
-		padding: 2.5rem 0 2.25rem;
-		border-bottom: 1px solid rgb(var(--gray-light));
+		grid-template-columns: minmax(0, 1fr) clamp(9rem, 22%, 12.5rem);
+		gap: 2rem clamp(1.75rem, 6vw, 5rem);
+		align-items: center;
+		margin-bottom: 3.5rem;
+		padding: clamp(2rem, 5vw, 4rem) 0 0;
 	}
-	.home-hero__side {
+
+	/* —— 名字上方的一行小字：身份 / 单位，前面一小段横线 —— */
+	.home-hero__eyebrow {
 		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-	}
-	.home-hero__avatar {
-		width: 12rem;
-		height: 12rem;
-		border-radius: 50%;
-		object-fit: cover;
-		box-shadow: 0 1px 3px rgba(var(--black), 0.08);
-		border: 1px solid rgba(var(--gray), 0.18);
-	}
-	.home-hero__affiliation {
-		display: flex;
-		flex-direction: column;
-		gap: 0.15rem;
-		margin: 0.9rem 0 0;
-		line-height: 1.4;
-	}
-	.home-hero__org {
-		font-size: 0.9rem;
+		align-items: center;
+		gap: 0.9em;
+		margin: 0 0 1.25rem;
+		font-size: 0.68rem;
 		font-weight: 600;
-		color: rgb(var(--black));
-		text-decoration: none;
-	}
-	.home-hero__org-detail {
-		font-size: 0.8rem;
+		line-height: 1.4;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
 		color: rgb(var(--gray));
 	}
+	.home-hero__eyebrow::before {
+		content: '';
+		flex: 0 0 auto;
+		width: 1.75rem;
+		height: 1px;
+		background: var(--accent);
+	}
+
 	.home-hero__name {
-		margin: 0.9rem 0 0.3rem;
-		font-size: 2rem;
+		margin: 0 0 0.8rem;
+		font-size: clamp(1.75rem, 4vw, 2.25rem);
 		font-weight: 700;
-		line-height: 1.2;
+		line-height: 1.1;
+		letter-spacing: -0.03em;
 		color: rgb(var(--black));
 	}
 	.home-hero__name-zh {
-		margin-left: 0.6em;
-		font-size: 1.1rem;
+		display: inline-block;
+		margin-left: 0.8em;
+		font-size: 0.95rem;
 		font-weight: 400;
+		line-height: 1;
+		letter-spacing: 0.2em;
 		color: rgb(var(--gray));
+		vertical-align: 0.15em;
 	}
 	.home-hero__tagline {
-		/* 座右铭用衬线斜体，和正文的无衬线体区分开 */
-		font-family: Georgia, 'Times New Roman', serif;
+		margin: 0 0 1.6rem;
+		font-size: clamp(1.02rem, 2vw, 1.15rem);
+		line-height: 1.45;
 		font-style: italic;
-		margin: 0 0 1.1rem;
 		color: rgb(var(--gray));
-		font-size: 1.02rem;
 	}
+
 	/* 邮箱用等宽（打字机）字体 */
 	.home-hero__bio :global(.email-mono) {
 		font-family: var(--font-mono);
@@ -188,116 +177,227 @@ function socialTargetBlank(s: SocialLink) {
 		color: var(--link-text);
 	}
 	.home-hero__bio {
-		line-height: 1.65;
+		max-width: 62ch;
+		line-height: 1.75;
 	}
 	.home-hero__bio :global(p) {
-		margin-bottom: 0.75em;
+		margin-bottom: 0.8em;
 	}
 	.home-hero__bio :global(p:last-child),
 	.home-hero__bio :global(ul:last-child) {
 		margin-bottom: 0;
 	}
-	@media (max-width: 720px) {
-		.home-hero {
-			grid-template-columns: minmax(0, 1fr);
-			padding-top: 1.75rem;
-		}
-		.home-hero__avatar {
-			width: 7.5rem;
-			height: 7.5rem;
-		}
-	}
-	/* 七个图标排成一行，两端正好对齐头像的左右边缘 */
+
+	/* —— 社交图标：一排细线圆圈，悬停时填成墨色 —— */
 	.home-hero__social {
 		display: flex;
-		justify-content: space-between;
+		flex-wrap: wrap;
 		align-items: center;
-		width: 100%;
-		margin: 1rem 0 0;
+		gap: 0.5rem;
+		margin: 1.75rem 0 0;
 		padding: 0;
 		list-style: none;
 	}
-
 	.home-hero__social-link {
 		position: relative;
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		min-width: 1.15rem;
-		height: 1.9rem;
-		border-radius: 0.45rem;
-		color: rgb(var(--gray));
+		width: 2.5rem;
+		height: 2.5rem;
+		border: 1px solid rgba(var(--black), 0.22);
+		border-radius: 50%;
+		background: transparent;
+		color: rgb(var(--gray-dark));
 		text-decoration: none;
 		transition:
-			color 0.15s ease,
-			transform 0.15s ease;
+			color 0.2s ease,
+			background-color 0.2s ease,
+			border-color 0.2s ease;
 	}
-
 	.home-hero__social-link:hover {
-		color: rgb(var(--black));
-		transform: translateY(-1px);
+		color: var(--accent);
+		background: color-mix(in srgb, var(--accent) 9%, transparent);
+		border-color: color-mix(in srgb, var(--accent) 55%, transparent);
 	}
-
 	/* 复制成功后的小提示 */
 	.home-hero__social-link[data-tip]::after {
 		content: attr(data-tip);
 		position: absolute;
 		left: 50%;
-		bottom: calc(100% + 0.3rem);
+		bottom: calc(100% + 0.5rem);
 		transform: translateX(-50%);
-		padding: 0.25em 0.6em;
-		border-radius: 6px;
-		background: rgb(var(--gray-dark));
+		padding: 0.3em 0.65em;
+		border-radius: 4px;
+		background: rgb(var(--black));
 		color: #fff;
 		font-size: 0.75rem;
 		line-height: 1.4;
 		white-space: nowrap;
 		pointer-events: none;
 	}
-
 	.home-hero__social-label {
-		font-size: 0.68rem;
-		letter-spacing: 0.02em;
+		font-size: 0.6rem;
+		letter-spacing: 0.04em;
 		font-weight: 700;
 		line-height: 1;
 		white-space: nowrap;
 	}
-
 	.home-hero__social-icon {
 		display: block;
-		width: 1.15rem;
-		height: 1.15rem;
+		width: 1.05rem;
+		height: 1.05rem;
 	}
 	/* X 的标志撑满画布，看起来比别的大一圈，单独缩一点 */
 	.home-hero__social-link[aria-label='X'] .home-hero__social-icon {
-		width: 1rem;
-		height: 1rem;
+		width: 0.9rem;
+		height: 0.9rem;
 	}
-
 	.home-hero__social-icon :global(svg) {
 		display: block;
 		width: 100%;
 		height: 100%;
 	}
 
-	.home-hero__updated {
+	/* —— 头像：彩色照片，直角略收；外面错开一圈墨色细线框 —— */
+	.home-hero__portrait {
+		position: relative;
+		margin: 0;
 		width: 100%;
-		margin: 0.6rem 0 0;
-		text-align: center;
-		font-size: 0.72rem;
-		line-height: 1.4;
-		color: rgba(var(--gray), 0.8);
 	}
-	@media (max-width: 720px) {
+	.home-hero__frame {
+		position: relative;
+		aspect-ratio: 4 / 5;
+		border-radius: 3px;
+		overflow: hidden;
+		background: rgb(var(--gray-light));
+	}
+	.home-hero__portrait::before {
+		content: '';
+		position: absolute;
+		inset: 0 0 auto 0;
+		aspect-ratio: 4 / 5;
+		border: 1px solid rgba(var(--black), 0.3);
+		border-radius: 3px;
+		transform: translate(0.5rem, 0.5rem);
+		transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+		pointer-events: none;
+	}
+	.home-hero__portrait:hover::before {
+		transform: translate(0.3rem, 0.3rem);
+	}
+	.home-hero__avatar {
+		display: block;
+		width: 100%;
+		height: 100%;
+		border-radius: 0;
+		object-fit: cover;
+		transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+	}
+	.home-hero__portrait:hover .home-hero__avatar {
+		transform: scale(1.03);
+	}
+	.home-hero__updated {
+		margin: 1.6rem 0 0;
+		font-size: 0.62rem;
+		font-weight: 500;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		line-height: 1.4;
+		color: rgb(var(--gray));
+	}
+
+	/* 稍窄的窗口：仍然左右两栏，头像顶端和文字顶端对齐 */
+	@media (max-width: 900px) {
+		.home-hero {
+			align-items: start;
+		}
+		.home-hero__portrait {
+			margin-top: 0.4rem;
+		}
+	}
+	/*
+	 * 平板和手机：两栏会把文字挤得很窄、头像下面空一大片，所以换一种排法——
+	 * 第一行是「小头像 + 名字」，座右铭、自我介绍、社交图标在下面各占一整行。
+	 * .home-hero__text 用 display: contents 让里面的几块直接成为网格的子项。
+	 */
+	@media (max-width: 760px) {
+		.home-hero {
+			grid-template-columns: auto minmax(0, 1fr);
+			grid-template-areas:
+				'portrait head'
+				'tagline tagline'
+				'bio bio'
+				'social social';
+			gap: 0 clamp(1.1rem, 4vw, 1.75rem);
+			align-items: center;
+			padding-top: 1.75rem;
+		}
+		.home-hero__text {
+			display: contents;
+		}
+		.home-hero__head {
+			grid-area: head;
+		}
+		.home-hero__tagline {
+			grid-area: tagline;
+			margin-top: 1.6rem;
+			margin-bottom: 1.2rem;
+		}
+		.home-hero__bio {
+			grid-area: bio;
+			max-width: none;
+		}
 		.home-hero__social {
-			justify-content: flex-start;
-			gap: 1.1rem;
+			grid-area: social;
+		}
+		.home-hero__portrait {
+			grid-area: portrait;
+			width: clamp(4.5rem, 15vw, 6rem);
+			margin-top: 0;
+		}
+		.home-hero__portrait::before {
+			transform: translate(0.3rem, 0.3rem);
 		}
 		.home-hero__updated {
-			text-align: left;
+			display: none;
+		}
+		.home-hero__eyebrow {
+			margin-bottom: 0.8rem;
 		}
 		.home-hero__name {
-			margin-top: 0;
+			margin-bottom: 0;
+		}
+	}
+	@media (max-width: 520px) {
+		/* 手机上名字旁边的位置很窄：去掉小字前面的短横线，中文名换到下一行 */
+		.home-hero__eyebrow {
+			font-size: 0.56rem;
+			letter-spacing: 0.06em;
+			margin-bottom: 0.6rem;
+		}
+		.home-hero__eyebrow::before {
+			display: none;
+		}
+		.home-hero__name-zh {
+			display: block;
+			margin: 0.5rem 0 0;
+			font-size: 0.85rem;
+		}
+		/* 七个图标在手机上正好排成一行 */
+		.home-hero__social {
+			gap: 0.35rem;
+		}
+		.home-hero__social-link {
+			width: 2.25rem;
+			height: 2.25rem;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.home-hero__avatar,
+		.home-hero__portrait::before,
+		.home-hero__social-link {
+			transition: none;
 		}
 	}
 </style>

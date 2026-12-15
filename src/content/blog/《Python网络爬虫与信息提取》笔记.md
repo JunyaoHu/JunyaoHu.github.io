@@ -2,8 +2,8 @@
 title: Python网络爬虫
 slug: note-python-crawling
 publishedDate: 2022-02-06 20:00:00
-tags: [Python, 爬虫]
-category: 课外学习
+tags: [Python, Web Scraping]
+category: Self-Study
 ---
 
 >学习选择

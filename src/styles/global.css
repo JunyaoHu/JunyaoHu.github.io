@@ -27,13 +27,21 @@
 }
 
 :root {
-	--accent: #9199ea;
-	--accent-dark: #b3b7d6;
+	/* 全站强调色：低调的墨绿（原来是淡紫 #9199ea）。只改这一个值，链接、顶栏下划线等都会跟着变 */
+	--accent: #1f6b62;
+	--accent-dark: #a9c4bf;
+	/* 用在需要读得清的小字上（编号、标签），目前和主色相同 */
+	--accent-ink: #1f6b62;
+	/* 全站正文和标题共用的无衬线字体：西文 Inter，中文落到各系统自带的黑体 */
+	--font-sans:
+		'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', 'PingFang SC',
+		'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
 	/* 与 Firefly 等主题的 spoiler 变量对齐 */
 	--black: 15, 18, 25;
-	--gray: 96, 115, 159;
-	--gray-light: 229, 233, 240;
-	--gray-dark: 34, 41, 57;
+	/* 灰阶用接近中性的冷灰（原来偏蓝紫：96,115,159 / 34,41,57） */
+	--gray: 104, 112, 125;
+	--gray-light: 231, 234, 238;
+	--gray-dark: 33, 37, 45;
 	--gray-gradient: rgba(var(--gray-light), 50%), #fff;
 	--box-shadow:
 		0 2px 6px rgba(var(--gray), 25%), 0 8px 24px rgba(var(--gray), 33%),
@@ -55,20 +63,6 @@
 	--scrollbar-thumb: color-mix(in oklch, rgb(var(--gray)) 28%, rgb(var(--gray-light)) 72%);
 	--scrollbar-thumb-hover: color-mix(in oklch, var(--accent) 42%, rgb(var(--gray)) 58%);
 	--scrollbar-thumb-active: color-mix(in oklch, var(--accent) 58%, rgb(var(--gray-dark)) 42%);
-}
-@font-face {
-	font-family: "Atkinson";
-	src: url("/fonts/atkinson-regular.woff") format("woff");
-	font-weight: 400;
-	font-style: normal;
-	font-display: swap;
-}
-@font-face {
-	font-family: "Atkinson";
-	src: url("/fonts/atkinson-bold.woff") format("woff");
-	font-weight: 700;
-	font-style: normal;
-	font-display: swap;
 }
 /* 跨页面过渡：支持的浏览器在站内跳转时做一次很短的淡入淡出，顶栏保持不动 */
 @view-transition {
@@ -129,7 +123,7 @@ html {
 }
 
 body {
-	font-family: "Atkinson", sans-serif;
+	font-family: var(--font-sans);
 	margin: 0;
 	padding: 0;
 	padding-top: var(--site-header-height);
@@ -340,26 +334,28 @@ main a:not(.home-hero__social-link, .paper-card__link, .paper-card__author-link,
 	--paper-card-bg: color-mix(in oklch, #fff 96%, rgb(var(--gray-light)) 4%);
 	--paper-card-edge: rgba(var(--gray), 0.09);
 	box-sizing: border-box;
-	padding: 1rem 1.15rem;
-	border-radius: 12px;
+	padding: 1.25rem 1.35rem;
+	border-radius: 6px;
 	background: var(--paper-card-bg);
 	border: 1px solid var(--paper-card-edge);
 	box-shadow:
 		0 1px 0 rgba(var(--black), 0.03),
 		0 8px 24px rgba(var(--gray), 0.055);
 	transition:
-		box-shadow 0.2s ease,
-		border-color 0.2s ease;
+		box-shadow 0.3s ease,
+		border-color 0.3s ease,
+		transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 .paper-card__surface:hover {
-	border-color: rgba(var(--gray), 0.14);
+	border-color: rgba(var(--black), 0.35);
 	box-shadow:
 		0 1px 0 rgba(var(--black), 0.04),
-		0 12px 32px rgba(var(--gray), 0.08);
+		0 22px 44px -18px rgba(var(--gray), 0.4);
+	transform: translateY(-2px);
 }
 .paper-card__surface--split {
 	display: grid;
-	gap: 0.75rem 1.1rem;
+	gap: 0.9rem 1.4rem;
 	align-items: start;
 }
 @media (min-width: 720px) {
@@ -373,23 +369,27 @@ main a:not(.home-hero__social-link, .paper-card__link, .paper-card__author-link,
 .paper-card__meta {
 	margin-bottom: 0.3rem;
 }
+/*
+ * 卡片里的三种小部件共用一套「浅色底」语言，靠颜色区分角色：
+ * 会议标签 = 浅强调色底 + 强调色字（身份）；资源按钮 = 很淡的中性底 + 深色字（操作），
+ * 悬停时染成和标签一样的浅强调色。都不用实底和边框，免得压过标题。
+ */
 .paper-card__venue {
-	align-items: center;
-	padding: 0.28em 0.62em 0.30em;
-	font-size: 0.625rem;
+	display: inline-block;
+	padding: 0.36em 0.62em 0.34em;
+	font-size: 0.6875rem;
 	font-weight: 600;
 	line-height: 1;
 	font-family: inherit;
 	letter-spacing: 0.07em;
 	text-transform: uppercase;
-	color: color-mix(in oklch, rgb(var(--gray-dark)) 88%, var(--accent) 12%);
-	background: color-mix(in oklch, rgb(var(--gray-light)) 94%, var(--accent) 6%);
-	border: 1px solid rgba(var(--gray), 0.11);
-	border-radius: 999px;
+	color: var(--accent);
+	background: color-mix(in srgb, var(--accent) 11%, transparent);
+	border-radius: 4px;
 }
 .paper-card__title {
-	margin: 0 0 0.32em;
-	font-size: 1.0625rem;
+	margin: 0.15em 0 0.4em;
+	font-size: 1.125rem;
 	font-weight: 700;
 	line-height: 1.32;
 	letter-spacing: -0.01em;
@@ -445,59 +445,65 @@ main a:not(.home-hero__social-link, .paper-card__link, .paper-card__author-link,
 	color: rgb(var(--black));
 	margin-right: 0.25em;
 }
+/*
+ * 资源链接：一排「线条图标 + 文字」。图标用强调色，文字用正文深色；
+ * 不同类型靠图标形状区分，方便扫读，又没有一排按钮块的重量。悬停时整项变成强调色并出现下划线。
+ */
 .paper-card__links {
-	margin: 0.1em 0 0;
+	margin: 0.8em 0 0;
 	display: flex;
 	flex-wrap: wrap;
-	align-items: baseline;
-	column-gap: 0;
-	row-gap: 0.2em;
-	font-size: 0.6875rem;
-	line-height: 1.5;
+	align-items: center;
+	gap: 0.35em 1.1em;
+	font-size: 0.8125rem;
+	line-height: 1.4;
 }
 .paper-card__link-sep {
-	flex: 0 0 auto;
-	padding: 0 0.42em;
-	color: rgba(var(--gray), 0.45);
-	font-weight: 400;
-	pointer-events: none;
+	display: none;
 }
 .paper-card__link {
 	display: inline-flex;
-	align-items: baseline;
-	gap: 0.22em;
+	align-items: center;
+	gap: 0.35em;
 	padding: 0;
 	margin: 0;
 	font-size: inherit;
-	font-weight: 400;
+	font-weight: 500;
 	border: none;
 	border-radius: 0;
 	background: none;
-	color: var(--link-text);
+	color: rgb(var(--gray-dark));
 	text-decoration: none;
-	text-decoration-thickness: 1px;
-	text-underline-offset: 0.18em;
-	transition:
-		color 0.15s ease,
-		text-decoration-color 0.15s ease;
-}
-.paper-card__link:hover {
-	color: var(--link-hover-text);
-	text-decoration: underline;
-	text-decoration-style: solid;
-	text-decoration-color: var(--link-hover-underline);
-	background: none;
+	transition: color 0.15s ease;
 }
 .paper-card__link-icon {
-	line-height: 1;
-	font-style: normal;
-	font-size: 1em;
-	opacity: 0.88;
+	display: inline-flex;
+	color: var(--accent);
+}
+.paper-card__link-icon svg {
+	display: block;
+	width: 1.15em;
+	height: 1.15em;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.7;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.paper-card__link:hover {
+	background: none;
+	color: var(--accent);
+	text-decoration: none;
+}
+.paper-card__link:hover .paper-card__link-label {
+	text-decoration: underline;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.22em;
 }
 .paper-card__demo {
 	margin: 0.9rem 0 0;
 	padding: 0;
-	border-radius: 10px;
+	border-radius: 4px;
 	overflow: hidden;
 	border: 1px solid rgba(var(--gray), 0.12);
 	box-shadow: 0 2px 10px rgba(var(--gray), 0.12);
@@ -512,7 +518,7 @@ main a:not(.home-hero__social-link, .paper-card__link, .paper-card__author-link,
 .paper-card__media {
 	margin: 0;
 	padding: 0;
-	border-radius: 10px;
+	border-radius: 4px;
 	overflow: hidden;
 	border: 1px solid rgba(var(--gray), 0.12);
 	background: color-mix(in oklch, rgb(var(--gray-light)) 96%, #fff 4%);
@@ -527,6 +533,11 @@ main a:not(.home-hero__social-link, .paper-card__link, .paper-card__author-link,
 	max-width: 100%;
 	height: auto;
 	vertical-align: middle;
+	border-radius: 0;
+	transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.paper-card__surface:hover .paper-card__media img {
+	transform: scale(1.04);
 }
 .pub-page__intro {
 	font-size: 0.95rem;
@@ -535,8 +546,14 @@ main a:not(.home-hero__social-link, .paper-card__link, .paper-card__author-link,
 }
 
 @media (prefers-reduced-motion: reduce) {
-	a {
+	a,
+	.paper-card__surface,
+	.paper-card__media img {
 		transition: none;
+	}
+	.paper-card__surface:hover,
+	.paper-card__surface:hover .paper-card__media img {
+		transform: none;
 	}
 	:is(.prose, .home-prose) :is(h1, h2, h3, h4, h5, h6) .anchor {
 		transition: none;

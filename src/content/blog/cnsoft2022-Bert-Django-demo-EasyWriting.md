@@ -1,8 +1,8 @@
 ---
 title: 基于Bert-UNILM及Django的智能创作平台 - 软件杯2022
 publishedDate: 2022-09-12 15:55:22
-tags: [深度学习, 自然语言处理, Web开发]
-category: 开发项目
+tags: [Deep Learning, NLP, Web Dev]
+category: Projects
 ---
 
 >**参考资料**

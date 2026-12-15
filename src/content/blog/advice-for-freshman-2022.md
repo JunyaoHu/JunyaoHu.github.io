@@ -1,8 +1,8 @@
 ---
 title: 端正奋斗心态，追寻自身热爱（2022朋辈指导讲座文字稿）
 publishedDate: 2022-10-01 09:54:00
-tags: [学习方法论, 人生心态, 编程生活录]
-category: 生活杂记
+tags: [Learning, Mindset, Coding Life]
+category: Life
 ---
 
 >讲座原视频：https://www.bilibili.com/video/BV17v4y1F7xo

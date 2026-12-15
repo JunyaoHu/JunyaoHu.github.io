@@ -1,8 +1,8 @@
 ---
 title: 书生大模型实战营-L2-Lagent自定义你的Agent智能体
 publishedDate: 2024-10-02 15:00:00
-tags: [大模型]
-category: 课外学习
+tags: [LLM]
+category: Self-Study
 ---
 
 # 本节任务要点

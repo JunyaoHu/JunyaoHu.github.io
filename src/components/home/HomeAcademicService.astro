@@ -12,3 +12,108 @@ const { title = 'Academic Service' } = Astro.props;
 		<slot />
 	</div>
 </section>
+
+<script>
+	/*
+	 * GitHub star 数：HomeService.md 里写 <span class="gh-stars" data-repo="用户名/仓库名"></span>，
+	 * 这里在浏览器里取到数字后填进去（星形图标 + 数字，并链接到仓库的 stargazers 页）。
+	 * 先问 shields.io 的 JSON 接口（它有缓存，不受 GitHub 匿名限流影响），失败再直接问 GitHub API；
+	 * 都失败就保持空白，不显示任何东西。同一次浏览里取过的数字会记在 sessionStorage 里。
+	 */
+	const STAR_SVG =
+		'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>';
+
+	async function fetchStars(repo: string): Promise<string | null> {
+		const cacheKey = `gh-stars:${repo}`;
+		try {
+			const cached = sessionStorage.getItem(cacheKey);
+			if (cached) return cached;
+		} catch {}
+		let value: string | null = null;
+		try {
+			const r = await fetch(`https://img.shields.io/github/stars/${repo}.json`);
+			if (r.ok) value = String((await r.json()).value ?? '') || null;
+		} catch {}
+		if (!value || !/^[\d.,]+[kKmM]?$/.test(value)) {
+			value = null;
+			try {
+				const r = await fetch(`https://api.github.com/repos/${repo}`);
+				if (r.ok) {
+					const n = (await r.json()).stargazers_count;
+					if (typeof n === 'number') value = n >= 10000 ? `${(n / 1000).toFixed(1)}k` : String(n);
+				}
+			} catch {}
+		}
+		if (value) {
+			try {
+				sessionStorage.setItem(cacheKey, value);
+			} catch {}
+		}
+		return value;
+	}
+
+	document.querySelectorAll<HTMLElement>('.gh-stars[data-repo]').forEach(async (el) => {
+		const repo = el.dataset.repo!;
+		if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return;
+		const value = await fetchStars(repo);
+		if (!value) return;
+		const link = document.createElement('a');
+		link.className = 'gh-stars__link';
+		link.href = `https://github.com/${repo}/stargazers`;
+		link.target = '_blank';
+		link.rel = 'noopener noreferrer';
+		link.title = `${value} stars on GitHub`;
+		link.innerHTML = STAR_SVG;
+		const num = document.createElement('span');
+		num.textContent = value;
+		link.append(num);
+		el.replaceChildren(link);
+		el.classList.add('is-ready');
+	});
+</script>
+
+<style>
+	/* star 数：浅强调色底的小胶囊（实心小星 + 数字）；取到数字后淡入 */
+	.home-service :global(.gh-stars) {
+		display: inline-flex;
+		/* middle = 基线 + 半个 x 高度，正好是旁边小写文字的视觉中线 */
+		vertical-align: middle;
+		margin-left: 0.5em;
+		opacity: 0;
+		transition: opacity 0.3s ease;
+	}
+	.home-service :global(.gh-stars.is-ready) {
+		opacity: 1;
+	}
+	/* 选择器里多写一层 main，是为了压过全站正文链接那条带负 margin 和悬停底色的规则 */
+	:global(main .home-service .gh-stars .gh-stars__link) {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.28em;
+		margin: 0;
+		padding: 0.3em 0.6em 0.3em 0.5em;
+		border-radius: 999px;
+		font-size: 0.75rem;
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+		line-height: 1;
+		color: var(--accent);
+		text-decoration: none;
+		background: color-mix(in srgb, var(--accent) 11%, transparent);
+		transition:
+			background-color 0.15s ease,
+			color 0.15s ease;
+	}
+	:global(main .home-service .gh-stars .gh-stars__link:hover) {
+		color: var(--accent);
+		background: color-mix(in srgb, var(--accent) 20%, transparent);
+	}
+	.home-service :global(.gh-stars svg) {
+		width: 0.95em;
+		height: 0.95em;
+		fill: currentColor;
+		stroke: currentColor;
+		stroke-width: 1.8;
+		stroke-linejoin: round;
+	}
+</style>

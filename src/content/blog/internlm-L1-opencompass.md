@@ -1,8 +1,8 @@
 ---
 title: 书生大模型实战营-L1-OpenCompass评测InternLM-1.8B实践
 publishedDate: 2024-10-01 18:00:00
-tags: [大模型]
-category: 课外学习
+tags: [LLM]
+category: Self-Study
 ---
 
 # 本节任务要点

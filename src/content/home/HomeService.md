@@ -1,8 +1,8 @@
 ### Projects
 
-- <a href="https://github.com/JunyaoHu/common_metrics_on_video_quality/tree/main" target="_blank" rel="noopener noreferrer">common_metrics_on_video_quality</a> ![](https://img.shields.io/github/stars/JunyaoHu/common_metrics_on_video_quality?style=flat-square)\
+- <a href="https://github.com/JunyaoHu/common_metrics_on_video_quality/tree/main" target="_blank" rel="noopener noreferrer">common_metrics_on_video_quality</a> <span class="gh-stars" data-repo="JunyaoHu/common_metrics_on_video_quality"></span>\
   Integrated FVD, PSNR, SSIM and LPIPS metrics for assessing the quality of video pairs easily.
-- <a href="https://github.com/JunyaoHu/academic-project-page-template-vue" target="_blank" rel="noopener noreferrer">academic-project-page-template-vue</a> ![](https://img.shields.io/github/stars/JunyaoHu/academic-project-page-template-vue?style=flat-square)\
+- <a href="https://github.com/JunyaoHu/academic-project-page-template-vue" target="_blank" rel="noopener noreferrer">academic-project-page-template-vue</a> <span class="gh-stars" data-repo="JunyaoHu/academic-project-page-template-vue"></span>\
   Developed a new project homepage template based on Vue, supporting one-click copy BibTex citation.
 
 ### Reviewer

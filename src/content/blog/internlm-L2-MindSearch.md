@@ -1,8 +1,8 @@
 ---
 title: 书生大模型实战营-MindSearch CPU-only 版部署
 publishedDate: 2024-10-03 10:00:00
-tags: [大模型]
-category: 课外学习
+tags: [LLM]
+category: Self-Study
 ---
 
 # 本节任务要点

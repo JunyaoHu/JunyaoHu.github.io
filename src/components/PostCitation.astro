@@ -1,0 +1,191 @@
+---
+/**
+ * 文末的 Citation：一段 BibTeX，右上角有「Copy」按钮，下面一行是许可说明（CC BY 4.0）。
+ * 引用键是 hu + 年份 + 文章 id 里的字母数字（没有可用字符时退回 post）。
+ */
+interface Props {
+	title: string;
+	author: string;
+	date: Date;
+	url: string;
+	postId?: string;
+}
+
+const { title, author, date, url, postId = '' } = Astro.props;
+
+const year = date.getFullYear();
+const [first, ...rest] = author.trim().split(/\s+/);
+const last = rest.pop() ?? first;
+const bibAuthor = rest.length || last !== first ? `${last}, ${[first, ...rest].join(' ')}` : first;
+const keySlug = postId.toLowerCase().replace(/[^a-z0-9]+/g, '') || 'post';
+const key = `${last.toLowerCase()}${year}${keySlug}`;
+
+const fields: [string, string][] = [
+	['title', title],
+	['author', bibAuthor],
+	['year', String(year)],
+	['howpublished', 'Blog post'],
+	['url', url],
+];
+const pad = Math.max(...fields.map(([k]) => k.length));
+const bibtex = [`@misc{${key},`, ...fields.map(([k, v], i) => `  ${k.padEnd(pad)} = {${v}}${i < fields.length - 1 ? ',' : ''}`), '}'].join(
+	'\n',
+);
+---
+
+<section class="post-citation" aria-labelledby="post-citation-title">
+	<h2 class="post-citation__title" id="post-citation-title">Citation</h2>
+	<div class="post-citation__box">
+		<button class="post-citation__copy" type="button" data-copy-citation>
+			<svg viewBox="0 0 24 24" aria-hidden="true" class="post-citation__icon post-citation__icon--copy">
+				<rect x="8.5" y="8.5" width="11" height="11" rx="2"></rect>
+				<path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"></path>
+			</svg>
+			<svg viewBox="0 0 24 24" aria-hidden="true" class="post-citation__icon post-citation__icon--done">
+				<path d="M5 12.5l4.5 4.5L19 7.5"></path>
+			</svg>
+			<span data-copy-label>Copy</span>
+		</button>
+		<pre class="post-citation__pre"><code>{bibtex}</code></pre>
+	</div>
+	<p class="post-citation__license">
+		Licensed under
+		<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>
+		— free to share and adapt with attribution.
+	</p>
+</section>
+
+<script>
+	document.querySelectorAll<HTMLButtonElement>('[data-copy-citation]').forEach((btn) => {
+		const label = btn.querySelector<HTMLElement>('[data-copy-label]');
+		let timer: number | undefined;
+		btn.addEventListener('click', async () => {
+			const text = btn.parentElement?.querySelector('code')?.textContent ?? '';
+			try {
+				await navigator.clipboard.writeText(text);
+			} catch {
+				// 没有剪贴板权限时退回到选中文本，让用户自己 Ctrl+C
+				const code = btn.parentElement?.querySelector('code');
+				if (code) {
+					const range = document.createRange();
+					range.selectNodeContents(code);
+					const sel = window.getSelection();
+					sel?.removeAllRanges();
+					sel?.addRange(range);
+				}
+				return;
+			}
+			btn.classList.add('is-copied');
+			if (label) label.textContent = 'Copied';
+			window.clearTimeout(timer);
+			timer = window.setTimeout(() => {
+				btn.classList.remove('is-copied');
+				if (label) label.textContent = 'Copy';
+			}, 1800);
+		});
+	});
+</script>
+
+<style>
+	.post-citation {
+		margin-top: 3.5rem;
+	}
+	.post-citation__title {
+		margin: 0 0 1rem;
+		font-size: 1.5rem;
+		font-weight: 700;
+		letter-spacing: -0.02em;
+		color: rgb(var(--black));
+	}
+	.post-citation__box {
+		position: relative;
+		border: 1px solid rgba(var(--gray), 0.16);
+		border-radius: 6px;
+		background: rgba(var(--gray-light), 0.4);
+	}
+	.post-citation__pre {
+		margin: 0;
+		padding: 1.15rem 1.25rem;
+		overflow-x: auto;
+		border: none;
+		border-radius: 0;
+		background: none;
+		font-family: var(--font-mono, ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace);
+		font-size: 0.8125rem;
+		line-height: 1.7;
+		color: rgb(var(--gray-dark));
+		white-space: pre;
+		tab-size: 2;
+	}
+	.post-citation__pre code {
+		padding: 0;
+		background: none;
+		font: inherit;
+		color: inherit;
+	}
+	.post-citation__copy {
+		position: absolute;
+		top: 0.6rem;
+		right: 0.6rem;
+		z-index: 1;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35em;
+		padding: 0.4em 0.7em;
+		border: 1px solid rgba(var(--gray), 0.22);
+		border-radius: 4px;
+		background: #fff;
+		color: rgb(var(--gray-dark));
+		font: inherit;
+		font-size: 0.75rem;
+		font-weight: 600;
+		line-height: 1;
+		cursor: pointer;
+		transition:
+			color 0.15s ease,
+			border-color 0.15s ease,
+			background-color 0.15s ease;
+	}
+	.post-citation__copy:hover {
+		color: var(--accent);
+		border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+	}
+	.post-citation__copy.is-copied {
+		color: var(--accent);
+		border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+		background: color-mix(in srgb, var(--accent) 9%, #fff);
+	}
+	/* 许可说明：原来单独的版权信息块（作者 / 日期 / 链接 / 许可）里，只有许可这一项是 BibTeX 里没有的 */
+	.post-citation__license {
+		margin: 0.75rem 0 0;
+		font-size: 0.78rem;
+		line-height: 1.5;
+		color: rgb(var(--gray));
+	}
+	/* 全站正文链接带负 margin，会把两边的空格吃掉，这里补回来 */
+	:global(main) .post-citation__license a {
+		margin: 0 0.3em;
+		padding: 0;
+	}
+	.post-citation__icon {
+		width: 1.1em;
+		height: 1.1em;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.8;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	.post-citation__icon--done,
+	.post-citation__copy.is-copied .post-citation__icon--copy {
+		display: none;
+	}
+	.post-citation__copy.is-copied .post-citation__icon--done {
+		display: block;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.post-citation__copy {
+			transition: none;
+		}
+	}
+</style>

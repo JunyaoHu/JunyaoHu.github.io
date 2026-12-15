@@ -1,8 +1,8 @@
 ---
 title: 基于Unet3p的车道中线检测模型 - 航天智慧物流2022
 publishedDate: 2022-09-12 15:55:22
-tags: [深度学习, 计算机视觉, 语义分割]
-category: 开发项目
+tags: [Deep Learning, Computer Vision, Semantic Segmentation]
+category: Projects
 ---
 
 >**参考资料**

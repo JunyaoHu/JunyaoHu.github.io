@@ -1,0 +1,443 @@
+---
+/**
+ * 主页的研究关键词行。某个词被「点亮」时，文字原地换成对应的线条小图标并播放一段小动画
+ * （画笔、场记板、摄像机……）。
+ *
+ * - 有鼠标的设备：悬停时点亮。
+ * - 触屏设备：没有悬停，所以滚动到这一行时自动轮流点亮，每次一个；点一下某个词也会立刻点亮它。
+ *
+ * 图标按关键词的小写形式匹配（见下面模板里的 key === '...'）；
+ * 在 homepage.ts 里新加的词如果这里没有对应图标，就一直只显示文字。
+ */
+interface Props {
+	keywords: string[];
+}
+
+const { keywords } = Astro.props;
+const ICON_KEYS = ['art', 'film', 'video', 'design', 'fashion', 'emotion', 'virtual try-on'];
+const items = keywords.map((label) => {
+	const key = label.trim().toLowerCase();
+	return { label, key: ICON_KEYS.includes(key) ? key : '' };
+});
+---
+
+<!-- 纯装饰：这些内容在自我介绍里已经有了，所以对读屏隐藏 -->
+<ul class="home-keywords" aria-hidden="true">
+	{
+		items.map(({ label, key }) => (
+			<li class="home-keywords__item" data-key={key || undefined}>
+				<span class="home-keywords__label">{label}</span>
+				{key && (
+					<span class="home-keywords__icon">
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+							{key === 'art' && (
+								<>
+									{/* 画笔 + 一道自己画出来的笔触 */}
+									<g class="kw-art__brush">
+										<path d="M20 3.5 12.5 11" />
+										<path d="M12.5 11c-1.6-.4-3.2.6-3.4 2.3-.1 1-.7 1.6-1.6 1.9 2.6 1 5.6-.2 5.9-2.7.1-.6-.3-1.2-.9-1.5z" />
+									</g>
+									<path class="kw-accent kw-art__stroke" pathLength="1" d="M3.5 20c2.5-2.6 4.5.8 7-.6s4.6-2.2 7.5-.2" />
+								</>
+							)}
+							{key === 'film' && (
+								<>
+									{/* 场记板：上面的拍板合两下 */}
+									<rect x="3.5" y="10.5" width="17" height="9.5" rx="1.5" />
+									<g class="kw-film__arm">
+										<rect x="3.5" y="6.5" width="17" height="4" rx="1" />
+										<path class="kw-accent" d="M8 6.5l-2 4M12.5 6.5l-2 4M17 6.5l-2 4" />
+									</g>
+								</>
+							)}
+							{key === 'video' && (
+								<>
+									{/* 摄像机：录制指示灯闪烁 */}
+									<rect x="3" y="7" width="12.5" height="10" rx="2" />
+									<path d="M15.5 11l5.5-3v8l-5.5-3z" />
+									<circle class="kw-accent-fill kw-video__rec" cx="7" cy="10.5" r="1.4" />
+								</>
+							)}
+							{key === 'design' && (
+								<>
+									{/* 钢笔工具：控制柄先出现，再画出贝塞尔曲线 */}
+									<g class="kw-design__handles">
+										<path d="M4.5 18.5 8 6M19.5 18.5 16 6" stroke-width="1" />
+										<circle cx="8" cy="6" r="1.2" />
+										<circle cx="16" cy="6" r="1.2" />
+									</g>
+									<path class="kw-accent kw-design__curve" pathLength="1" d="M4.5 18.5C8 6 16 6 19.5 18.5" />
+									<rect x="3" y="17" width="3" height="3" fill="#fff" />
+									<rect x="18" y="17" width="3" height="3" fill="#fff" />
+								</>
+							)}
+							{key === 'fashion' && (
+								<>
+									{/* 衣架：挂上去后左右晃几下 */}
+									<g class="kw-fashion__hanger">
+										<path d="M12 8.5V7.2a2 2 0 1 0-2-2" />
+										<path class="kw-accent" d="M12 8.5l8.3 6.2c.9.7.4 2.1-.7 2.1H4.4c-1.1 0-1.6-1.4-.7-2.1z" />
+									</g>
+								</>
+							)}
+							{key === 'emotion' && (
+								<>
+									{/* 表情：从撇嘴变成微笑，再眨一下眼 */}
+									<circle cx="12" cy="12" r="8.5" />
+									<g class="kw-emotion__eyes">
+										<path d="M9 9.5v1M15 9.5v1" stroke-width="1.8" />
+									</g>
+									<path class="kw-accent kw-emotion__mouth" d="M8.3 14c1.5 2.3 5.9 2.3 7.4 0" />
+								</>
+							)}
+							{key === 'virtual try-on' && (
+								<>
+									{/* 虚拟试穿：虚线轮廓的 T 恤从上往下「穿」成实体 */}
+									<path class="kw-tryon__ghost" stroke-dasharray="1.5 2" d="M8.5 4 3.5 6.8l2 3.7L7.5 9.5V20h9V9.5l2 1 2-3.7L15.5 4a3.5 3.5 0 0 1-7 0z" />
+									<path class="kw-accent kw-tryon__solid" d="M8.5 4 3.5 6.8l2 3.7L7.5 9.5V20h9V9.5l2 1 2-3.7L15.5 4a3.5 3.5 0 0 1-7 0z" />
+								</>
+							)}
+						</svg>
+					</span>
+				)}
+			</li>
+		))
+	}
+</ul>
+
+<script>
+	const list = document.querySelector<HTMLElement>('.home-keywords');
+	const items = list ? [...list.querySelectorAll<HTMLElement>('.home-keywords__item[data-key]')] : [];
+
+	if (list && items.length) {
+		if (window.matchMedia('(hover: hover)').matches) {
+			// 有鼠标：悬停点亮，移开恢复
+			items.forEach((el) => {
+				el.addEventListener('pointerenter', () => el.classList.add('is-on'));
+				el.addEventListener('pointerleave', () => el.classList.remove('is-on'));
+			});
+		} else {
+			// 触屏：这一行在视口里时自动轮流点亮；点某个词则立刻切到它，再从它接着轮
+			const HOLD_MS = 2400;
+			const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+			let current = -1;
+			let timer: number | undefined;
+			const show = (n: number) => {
+				current = n;
+				items.forEach((el, i) => el.classList.toggle('is-on', i === n));
+			};
+			const stop = () => {
+				window.clearInterval(timer);
+				timer = undefined;
+			};
+			const start = () => {
+				stop();
+				if (reduce) return;
+				timer = window.setInterval(() => show((current + 1) % items.length), HOLD_MS);
+			};
+			items.forEach((el, i) =>
+				el.addEventListener('click', () => {
+					show(i);
+					start();
+				}),
+			);
+			if (!reduce && 'IntersectionObserver' in window) {
+				new IntersectionObserver(
+					([entry]) => {
+						if (entry.isIntersecting) {
+							if (!timer) {
+								show((current + 1) % items.length);
+								start();
+							}
+						} else {
+							stop();
+							show(-1);
+						}
+					},
+					{ threshold: 0.6 },
+				).observe(list);
+			}
+		}
+	}
+</script>
+
+<style>
+	/* —— 关键词：两条细线之间均匀排开的一行小字 —— */
+	.home-keywords {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: 0.4rem 1.5rem;
+		list-style: none;
+		margin: 0 0 4.5rem;
+		padding: 1.1rem 0;
+		border-block: 1px solid rgba(var(--black), 0.18);
+		font-size: 0.7rem;
+		font-weight: 600;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: rgb(var(--gray-dark));
+	}
+	.home-keywords__item {
+		position: relative;
+		margin: 0;
+		white-space: nowrap;
+		cursor: default;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	/* —— 文字和图标叠在同一个位置：点亮时文字向上淡出，图标从下面升上来 —— */
+	.home-keywords__label {
+		display: inline-block;
+		transition:
+			opacity 0.22s ease,
+			transform 0.32s cubic-bezier(0.2, 0.7, 0.2, 1);
+	}
+	.home-keywords__item[data-key].is-on .home-keywords__label {
+		opacity: 0;
+		transform: translateY(-70%);
+	}
+	.home-keywords__icon {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		place-items: center;
+		color: rgb(var(--black));
+		opacity: 0;
+		transform: translateY(70%);
+		pointer-events: none;
+		transition:
+			opacity 0.22s ease,
+			transform 0.32s cubic-bezier(0.2, 0.7, 0.2, 1);
+	}
+	.home-keywords__item.is-on .home-keywords__icon {
+		opacity: 1;
+		transform: none;
+	}
+	/* 图标比一行小字高，上下会略微伸出文字的行框，但仍在两条细线之间 */
+	.home-keywords__icon svg {
+		flex: 0 0 auto;
+		display: block;
+		width: 1.6rem;
+		height: 1.6rem;
+		overflow: visible;
+	}
+	.kw-accent {
+		stroke: var(--accent);
+	}
+	.kw-accent-fill {
+		fill: var(--accent);
+		stroke: none;
+	}
+
+	/*
+	 * 下面每个图标的动画都只在点亮（.is-on）时挂上去，所以每次点亮都会从头播放一遍。
+	 * transform-box: view-box 让 transform-origin 按 SVG 的 24×24 坐标来算。
+	 */
+	.home-keywords__icon svg :global(*) {
+		transform-box: view-box;
+	}
+
+	/* Art：笔触被画出来，画笔跟着轻轻摆一下 */
+	.kw-art__stroke {
+		stroke-dasharray: 1;
+		stroke-dashoffset: 1;
+	}
+	.home-keywords__item.is-on .kw-art__stroke {
+		animation: kw-draw 0.7s 0.15s ease-out forwards;
+	}
+	.kw-art__brush {
+		transform-origin: 20px 3.5px;
+	}
+	.home-keywords__item.is-on .kw-art__brush {
+		animation: kw-art-brush 0.7s 0.15s ease-in-out;
+	}
+	@keyframes kw-art-brush {
+		0%,
+		100% {
+			transform: rotate(0);
+		}
+		35% {
+			transform: rotate(9deg);
+		}
+		70% {
+			transform: rotate(-7deg);
+		}
+	}
+
+	/* Film：拍板抬起再合上，两次 */
+	.kw-film__arm {
+		transform-origin: 3.5px 10.5px;
+	}
+	.home-keywords__item.is-on .kw-film__arm {
+		animation: kw-film-clap 0.9s 0.1s ease-in;
+	}
+	@keyframes kw-film-clap {
+		0%,
+		45%,
+		100% {
+			transform: rotate(0);
+		}
+		25%,
+		70% {
+			transform: rotate(-24deg);
+		}
+	}
+
+	/* Video：录制灯一直闪 */
+	.home-keywords__item.is-on .kw-video__rec {
+		animation: kw-video-rec 1s steps(1, end) infinite;
+	}
+	@keyframes kw-video-rec {
+		50% {
+			opacity: 0;
+		}
+	}
+
+	/* Design：控制柄淡入，曲线画出来 */
+	.kw-design__handles {
+		opacity: 0.45;
+	}
+	.kw-design__curve {
+		stroke-dasharray: 1;
+		stroke-dashoffset: 1;
+	}
+	.home-keywords__item.is-on .kw-design__handles {
+		animation: kw-design-handles 0.35s ease-out backwards;
+	}
+	.home-keywords__item.is-on .kw-design__curve {
+		animation: kw-draw 0.65s 0.25s ease-in-out forwards;
+	}
+	@keyframes kw-design-handles {
+		from {
+			opacity: 0;
+		}
+	}
+
+	/* Fashion：衣架绕着挂钩晃，幅度越来越小 */
+	.kw-fashion__hanger {
+		transform-origin: 11px 3.2px;
+	}
+	.home-keywords__item.is-on .kw-fashion__hanger {
+		animation: kw-fashion-swing 1.3s 0.1s ease-in-out;
+	}
+	@keyframes kw-fashion-swing {
+		0%,
+		100% {
+			transform: rotate(0);
+		}
+		15% {
+			transform: rotate(-13deg);
+		}
+		35% {
+			transform: rotate(10deg);
+		}
+		55% {
+			transform: rotate(-6deg);
+		}
+		75% {
+			transform: rotate(3deg);
+		}
+	}
+
+	/* Emotion：嘴角从向下翻成向上，然后眨眼 */
+	.kw-emotion__mouth {
+		transform-origin: 12px 14.9px;
+	}
+	.home-keywords__item.is-on .kw-emotion__mouth {
+		animation: kw-emotion-smile 0.55s 0.15s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+	}
+	@keyframes kw-emotion-smile {
+		from {
+			transform: scaleY(-1);
+		}
+	}
+	.kw-emotion__eyes {
+		transform-origin: 12px 10px;
+	}
+	.home-keywords__item.is-on .kw-emotion__eyes {
+		animation: kw-emotion-blink 2.2s 0.8s ease-in-out infinite;
+	}
+	@keyframes kw-emotion-blink {
+		0%,
+		8%,
+		100% {
+			transform: scaleY(1);
+		}
+		4% {
+			transform: scaleY(0.1);
+		}
+	}
+
+	/* Virtual Try-On：实线 T 恤从上往下显现，盖住虚线轮廓 */
+	.kw-tryon__ghost {
+		opacity: 0.45;
+	}
+	.kw-tryon__solid {
+		fill: color-mix(in oklch, var(--accent) 14%, #fff);
+		clip-path: inset(0 0 100% 0);
+	}
+	.home-keywords__item.is-on .kw-tryon__solid {
+		animation: kw-tryon-wear 0.75s 0.2s ease-in-out forwards;
+	}
+	@keyframes kw-tryon-wear {
+		to {
+			clip-path: inset(0);
+		}
+	}
+
+	@keyframes kw-draw {
+		to {
+			stroke-dashoffset: 0;
+		}
+	}
+
+	@media (max-width: 760px) {
+		.home-keywords {
+			margin-bottom: 3rem;
+			font-size: 0.62rem;
+			letter-spacing: 0.12em;
+		}
+	}
+	/*
+	 * 手机：一行放不下七个词。与其让它们参差地折行，不如排成 4 列等宽的网格，
+	 * 上下两行按列左对齐。最后一行如果只有 3 个，最后那个词占两列
+	 * （正好留给最长的 Virtual Try-On）。
+	 */
+	@media (max-width: 640px) {
+		.home-keywords {
+			display: grid;
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+			gap: 1.1rem 0.5rem;
+			padding: 1.15rem 0;
+		}
+		.home-keywords__item:last-child:nth-child(4n + 3) {
+			grid-column: span 2;
+		}
+		.home-keywords__icon {
+			place-items: center start;
+		}
+		.home-keywords__icon svg {
+			width: 1.3rem;
+			height: 1.3rem;
+		}
+	}
+	/* 减少动效：文字和图标直接淡入淡出，图标停在画完后的样子；触屏上也不自动轮播 */
+	@media (prefers-reduced-motion: reduce) {
+		.home-keywords__label,
+		.home-keywords__icon {
+			transition: opacity 0.15s ease;
+			transform: none !important;
+		}
+		.home-keywords__icon svg :global(*) {
+			animation: none !important;
+		}
+		.kw-art__stroke,
+		.kw-design__curve {
+			stroke-dashoffset: 0;
+		}
+		.kw-tryon__solid {
+			clip-path: none;
+		}
+	}
+</style>

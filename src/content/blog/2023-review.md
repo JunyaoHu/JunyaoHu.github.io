@@ -1,8 +1,8 @@
 ---
 title: 用AI回顾我去年所有周报，差点破防了丨2023总结
 publishedDate: 2024-2-12 12:00:00
-tags: [学习方法论, 人生心态, 编程生活录]
-category: 生活杂记
+tags: [Learning, Mindset, Coding Life]
+category: Life
 ---
 
 # 引言

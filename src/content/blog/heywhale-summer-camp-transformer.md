@@ -1,8 +1,8 @@
 ---
 title: 和鲸社区2022咸鱼打挺夏令营-【NLP最佳实践】Huggingface Transformers实战教程-笔记、作业答案与部分解析
 publishedDate: 2022-07-22 12:04:17
-tags: [深度学习, 自然语言处理, transformers]
-category: 课外学习
+tags: [Deep Learning, NLP, Transformers]
+category: Self-Study
 ---
 
 # 简介

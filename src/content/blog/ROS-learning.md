@@ -2,7 +2,7 @@
 title: ROS学习笔记
 publishedDate: 2022-06-02 10:47:46
 tags: [ROS]
-category: 课外学习
+category: Self-Study
 ---
 
 >主要内容：ROS相关重要知识点和遇到的问题

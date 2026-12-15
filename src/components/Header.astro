@@ -24,8 +24,11 @@ import HeaderRight from './header/HeaderRight.astro';
 		padding: 0 1em;
 		display: flex;
 		align-items: center;
-		background: white;
-		box-shadow: 0 2px 8px rgba(var(--black), 5%);
+		/* 半透明磨砂顶栏：内容滚到下面时能隐约透出来 */
+		background: rgba(255, 255, 255, 0.72);
+		-webkit-backdrop-filter: saturate(180%) blur(14px);
+		backdrop-filter: saturate(180%) blur(14px);
+		border-bottom: 1px solid rgba(var(--gray), 0.14);
 	}
 
 	/* ── 内部布局 ── */

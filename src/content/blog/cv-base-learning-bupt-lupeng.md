@@ -1,8 +1,8 @@
 ---
 title: 北京邮电大学鲁鹏《计算机视觉（本科）》笔记
 publishedDate: 2022-09-06 18:52:37
-tags: [计算机视觉]
-category: 课外学习
+tags: [Computer Vision]
+category: Self-Study
 ---
 
 >***注：***

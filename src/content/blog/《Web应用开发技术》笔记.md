@@ -3,7 +3,7 @@ title: 《Web应用开发技术》笔记
 slug: note-web
 publishedDate: 2022-02-25 08:15:12
 tags: [HTML, CSS, JS]
-category: CUMT课程笔记
+category: Course Notes
 ---
 
 >学习选择
