@@ -1,0 +1,326 @@
+---
+/** 全站搜索面板：Ctrl/⌘+K 或 "/" 打开，↑↓ 选择，Enter 跳转，Esc 关闭。数据来自 /search.json。 */
+---
+
+<button type="button" class="cmdk-trigger" id="cmdk-trigger" aria-label="Search (Ctrl+K)" title="Search">
+	<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+	<kbd class="cmdk-trigger__kbd">Ctrl K</kbd>
+</button>
+
+<dialog class="cmdk" id="cmdk" aria-label="Search">
+	<div class="cmdk__panel">
+		<div class="cmdk__bar">
+			<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+			<input
+				id="cmdk-input"
+				type="text"
+				placeholder="Search pages, papers, posts…"
+				autocomplete="off"
+				spellcheck="false"
+				role="combobox"
+				aria-expanded="true"
+				aria-controls="cmdk-list"
+			/>
+			<kbd>Esc</kbd>
+		</div>
+		<ul class="cmdk__list" id="cmdk-list" role="listbox"></ul>
+		<div class="cmdk__foot"><span><kbd>↑</kbd><kbd>↓</kbd> navigate</span><span><kbd>↵</kbd> open</span></div>
+	</div>
+</dialog>
+
+<script>
+	type Item = { type: string; title: string; meta?: string; keywords?: string; href: string };
+
+	const dialog = document.getElementById('cmdk') as HTMLDialogElement | null;
+	const input = document.getElementById('cmdk-input') as HTMLInputElement | null;
+	const list = document.getElementById('cmdk-list');
+	const trigger = document.getElementById('cmdk-trigger');
+	const kbd = trigger?.querySelector('kbd');
+	if (kbd && /Mac|iPhone|iPad/.test(navigator.platform)) kbd.textContent = '⌘ K';
+
+	let items: Item[] | null = null;
+	let shown: Item[] = [];
+	let active = 0;
+
+	const esc = (s: string) =>
+		s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+	async function load() {
+		if (items) return;
+		try {
+			items = await (await fetch('/search.json')).json();
+		} catch {
+			items = [];
+		}
+	}
+
+	/** 每个关键词都要命中；标题命中权重最高，靠前命中再加分 */
+	function search(q: string): Item[] {
+		const all = items ?? [];
+		const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
+		if (!terms.length) return all.filter((i) => i.type === 'Page');
+		const scored: [number, Item][] = [];
+		for (const it of all) {
+			const title = it.title.toLowerCase();
+			const rest = `${it.meta ?? ''} ${it.keywords ?? ''}`.toLowerCase();
+			let score = 0;
+			for (const t of terms) {
+				const at = title.indexOf(t);
+				if (at >= 0) score += at === 0 ? 12 : 8;
+				else if (rest.includes(t)) score += 2;
+				else {
+					score = -1;
+					break;
+				}
+			}
+			if (score > 0) scored.push([score + (it.type === 'Page' ? 1 : 0), it]);
+		}
+		return scored.sort((a, b) => b[0] - a[0]).slice(0, 30).map((s) => s[1]);
+	}
+
+	function render() {
+		if (!list || !input) return;
+		shown = search(input.value);
+		active = Math.min(active, Math.max(0, shown.length - 1));
+		list.innerHTML = shown.length
+			? shown
+					.map(
+						(it, i) =>
+							`<li role="option" data-i="${i}" aria-selected="${i === active}" class="cmdk__item${i === active ? ' is-active' : ''}">` +
+							`<span class="cmdk__type" data-type="${it.type}">${it.type}</span>` +
+							`<span class="cmdk__title">${esc(it.title)}</span>` +
+							(it.meta ? `<span class="cmdk__meta">${esc(it.meta)}</span>` : '') +
+							`</li>`,
+					)
+					.join('')
+			: `<li class="cmdk__empty">${items ? 'Nothing found.' : 'Loading…'}</li>`;
+		list.querySelector('.is-active')?.scrollIntoView({ block: 'nearest' });
+	}
+
+	function go(it?: Item) {
+		if (!it) return;
+		dialog?.close();
+		if (/^https?:\/\//.test(it.href) || it.href.endsWith('.pdf')) window.open(it.href, '_blank', 'noopener');
+		else window.location.href = it.href;
+	}
+
+	async function open() {
+		if (!dialog || !input || dialog.open) return;
+		dialog.showModal();
+		input.value = '';
+		active = 0;
+		render();
+		await load();
+		render();
+	}
+
+	trigger?.addEventListener('click', open);
+	document.addEventListener('keydown', (e) => {
+		const typing = e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable]');
+		if ((e.key === 'k' || e.key === 'K') && (e.ctrlKey || e.metaKey)) {
+			e.preventDefault();
+			dialog?.open ? dialog.close() : open();
+		} else if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
+			e.preventDefault();
+			open();
+		}
+	});
+	input?.addEventListener('input', () => {
+		active = 0;
+		render();
+	});
+	input?.addEventListener('keydown', (e) => {
+		if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+			e.preventDefault();
+			if (!shown.length) return;
+			active = (active + (e.key === 'ArrowDown' ? 1 : -1) + shown.length) % shown.length;
+			render();
+		} else if (e.key === 'Enter') {
+			e.preventDefault();
+			go(shown[active]);
+		}
+	});
+	list?.addEventListener('click', (e) => {
+		const li = (e.target as HTMLElement).closest<HTMLElement>('[data-i]');
+		if (li) go(shown[Number(li.dataset.i)]);
+	});
+	list?.addEventListener('mousemove', (e) => {
+		const li = (e.target as HTMLElement).closest<HTMLElement>('[data-i]');
+		if (!li || Number(li.dataset.i) === active) return;
+		list.querySelector('.is-active')?.classList.remove('is-active');
+		active = Number(li.dataset.i);
+		li.classList.add('is-active');
+	});
+	// 点击面板外的遮罩关闭
+	dialog?.addEventListener('click', (e) => {
+		if (e.target === dialog) dialog.close();
+	});
+</script>
+
+<style is:global>
+	.cmdk-trigger {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5em;
+		margin-left: 0.75em;
+		padding: 0.3em 0.55em;
+		border: 1px solid rgba(var(--gray), 0.25);
+		border-radius: 8px;
+		background: rgba(var(--gray-light), 0.45);
+		color: rgb(var(--gray));
+		font: inherit;
+		cursor: pointer;
+		transition:
+			border-color 0.15s ease,
+			color 0.15s ease,
+			background-color 0.15s ease;
+	}
+	.cmdk-trigger:hover {
+		border-color: var(--accent);
+		color: rgb(var(--gray-dark));
+		background: #fff;
+	}
+	.cmdk-trigger svg,
+	.cmdk__bar svg {
+		width: 1.05em;
+		height: 1.05em;
+		flex: none;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+	}
+	.cmdk kbd,
+	.cmdk-trigger__kbd {
+		font-family: var(--font-mono);
+		font-size: 0.7rem;
+		line-height: 1;
+		padding: 0.25em 0.4em;
+		border-radius: 4px;
+		border: 1px solid rgba(var(--gray), 0.25);
+		background: #fff;
+		color: rgb(var(--gray));
+	}
+
+	.cmdk {
+		width: min(600px, calc(100vw - 1.5rem));
+		max-width: none;
+		margin: 12vh auto auto;
+		padding: 0;
+		border: 0;
+		border-radius: 14px;
+		background: #fff;
+		color: rgb(var(--gray-dark));
+		box-shadow:
+			0 0 0 1px rgba(var(--gray), 0.16),
+			0 24px 64px rgba(var(--black), 0.22);
+		overflow: hidden;
+	}
+	.cmdk[open] {
+		animation: cmdk-in 0.14s ease-out;
+	}
+	.cmdk::backdrop {
+		background: rgba(var(--black), 0.28);
+		backdrop-filter: blur(3px);
+	}
+	@keyframes cmdk-in {
+		from {
+			opacity: 0;
+			transform: translateY(-6px) scale(0.985);
+		}
+	}
+	.cmdk__bar {
+		display: flex;
+		align-items: center;
+		gap: 0.7rem;
+		padding: 0.85rem 1rem;
+		border-bottom: 1px solid rgba(var(--gray), 0.15);
+		color: rgb(var(--gray));
+	}
+	.cmdk__bar input {
+		flex: 1;
+		min-width: 0;
+		border: 0;
+		outline: 0;
+		background: none;
+		font: inherit;
+		font-size: 1.05rem;
+		color: rgb(var(--black));
+	}
+	.cmdk__list {
+		list-style: none;
+		margin: 0;
+		padding: 0.4rem;
+		max-height: min(52vh, 420px);
+		overflow-y: auto;
+	}
+	.cmdk__item {
+		display: flex;
+		align-items: baseline;
+		gap: 0.7rem;
+		padding: 0.55rem 0.65rem;
+		border-radius: 8px;
+		cursor: pointer;
+		line-height: 1.35;
+	}
+	.cmdk__item.is-active {
+		background: color-mix(in oklch, var(--accent) 14%, #fff);
+	}
+	.cmdk__type {
+		flex: none;
+		width: 3.2rem;
+		font-size: 0.68rem;
+		font-weight: 700;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		color: rgb(var(--gray));
+	}
+	.cmdk__type[data-type='Paper'] {
+		color: color-mix(in oklch, var(--accent) 80%, rgb(var(--gray-dark)));
+	}
+	.cmdk__title {
+		flex: 1;
+		min-width: 0;
+		font-size: 0.95rem;
+		color: rgb(var(--black));
+	}
+	.cmdk__meta {
+		flex: none;
+		font-size: 0.75rem;
+		color: rgb(var(--gray));
+		font-variant-numeric: tabular-nums;
+	}
+	.cmdk__empty {
+		padding: 1.4rem;
+		text-align: center;
+		color: rgb(var(--gray));
+		font-size: 0.9rem;
+	}
+	.cmdk__foot {
+		display: flex;
+		gap: 1.2rem;
+		padding: 0.5rem 1rem;
+		border-top: 1px solid rgba(var(--gray), 0.15);
+		font-size: 0.72rem;
+		color: rgb(var(--gray));
+	}
+	.cmdk__foot kbd {
+		margin-right: 0.25em;
+	}
+
+	@media (max-width: 640px) {
+		.cmdk-trigger {
+			margin-left: auto;
+			margin-right: 0.4em;
+			border-color: transparent;
+			background: none;
+		}
+		.cmdk-trigger__kbd,
+		.cmdk__foot {
+			display: none;
+		}
+		.cmdk {
+			margin-top: 4.5rem;
+		}
+	}
+</style>

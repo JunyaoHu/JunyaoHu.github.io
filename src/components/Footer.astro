@@ -1,6 +1,12 @@
 ---
 import BackToTop from './BackToTop.astro';
 
+interface Props {
+	/** 版权行下方的一行小字，如主页的 Last updated */
+	note?: string;
+}
+
+const { note } = Astro.props;
 const today = new Date();
 ---
 
@@ -8,7 +14,9 @@ const today = new Date();
 	<p>&copy; {today.getFullYear()} Junyao Hu. All rights reserved.</p>
 	<p>
 		Powered by <a href="https://astro.build/" target="_blank" rel="noopener noreferrer">Astro</a>
+		<a class="footer-cat" href="/catnap" title="Catnap" aria-label="Catnap, a tiny game">🐱</a>
 	</p>
+	{note && <p class="footer-note">{note}</p>}
 </footer>
 <BackToTop />
 <style>
@@ -20,6 +28,19 @@ const today = new Date();
 	}
 	footer p {
 		margin: 0.2rem 0;
+	}
+	.footer-cat {
+		margin-left: 0.4em;
+		text-decoration: none;
+		opacity: 0.45;
+		transition: opacity 0.2s ease;
+	}
+	.footer-cat:hover {
+		opacity: 1;
+	}
+	.footer-note {
+		font-size: 0.75rem;
+		opacity: 0.8;
 	}
 	footer a {
 		color: inherit;

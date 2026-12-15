@@ -1,13 +1,12 @@
 ---
-import { type CollectionEntry, getCollection, render } from 'astro:content';
+import { type CollectionEntry, render } from 'astro:content';
 import BlogPost from '../../layouts/BlogPost.astro';
 import { siteVisibility } from '../../data/siteVisibility';
+import { getListedPosts, getTranslationOf } from '../../utils/posts';
 
 export async function getStaticPaths() {
 	if (!siteVisibility.blog) return [];
-	const allPosts = (await getCollection('blog')).sort(
-		(a, b) => b.data.publishedDate.valueOf() - a.data.publishedDate.valueOf(),
-	);
+	const allPosts = await getListedPosts();
 	return allPosts.map((post, i) => ({
 		params: { slug: post.id },
 		props: {
@@ -30,10 +29,22 @@ if (!siteVisibility.blog) {
 }
 const { Content } = await render(post);
 
+// 中英双语：如果有一篇文章的 translationOf 指向本文，就把它渲染到同一页里
+const translationEntry = await getTranslationOf(post.id);
+const Translation = translationEntry ? (await render(translationEntry)).Content : null;
+const primaryLang = post.data.lang ?? 'zh';
+const translation = translationEntry
+	? {
+			lang: translationEntry.data.lang ?? (primaryLang === 'zh' ? 'en' : 'zh'),
+			title: translationEntry.data.title,
+		}
+	: null;
+
 const prevInfo = prevPost ? { id: prevPost.id, title: prevPost.data.title } : null;
 const nextInfo = nextPost ? { id: nextPost.id, title: nextPost.data.title } : null;
 ---
 
-<BlogPost {...post.data} prevPost={prevInfo} nextPost={nextInfo}>
+<BlogPost {...post.data} lang={primaryLang} translation={translation} prevPost={prevInfo} nextPost={nextInfo}>
 	<Content />
+	{Translation && <Translation slot="translation" />}
 </BlogPost>

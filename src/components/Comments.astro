@@ -13,6 +13,8 @@ interface Props {
 	enabled?: boolean;
 	/** 覆盖 Twikoo `path`，默认 `Astro.url.pathname` */
 	path?: string;
+	/** 留言很多时先只显示一截，点按钮再展开全部（主页用） */
+	collapsible?: boolean;
 }
 
 const twikooCfg = getTwikooConfig();
@@ -22,6 +24,7 @@ const {
 	id = 'comments',
 	enabled = true,
 	path: pathProp,
+	collapsible = false,
 } = Astro.props;
 
 const pagePath = pathProp ?? Astro.url.pathname;
@@ -35,7 +38,14 @@ const twikooMountId = `${id}-twikoo`;
 			<h2 class="comments-section__title">{title}</h2>
 			{showTwikoo ? (
 				<>
-					<div id={twikooMountId} class="comments-section__twikoo" />
+					<div class:list={['comments-section__clip', collapsible && 'is-collapsible']}>
+						<div id={twikooMountId} class="comments-section__twikoo" />
+					</div>
+					{collapsible && (
+						<button type="button" class="comments-section__more" hidden>
+							Show all comments
+						</button>
+					)}
 					<script
 						is:inline
 						define:vars={{
@@ -81,6 +91,31 @@ const twikooMountId = `${id}-twikoo`;
 	)
 }
 
+<script>
+	// 可折叠留言区：内容超过限高才显示按钮；展开后可再收起。
+	// Twikoo 初始化时会把挂载节点整个换掉，评论也是异步加载的，所以用 MutationObserver 盯着容器本身。
+	document.querySelectorAll<HTMLElement>('.comments-section__clip.is-collapsible').forEach((clip) => {
+		const btn = clip.parentElement?.querySelector<HTMLButtonElement>('.comments-section__more');
+		if (!btn) return;
+		const sync = () => {
+			const open = clip.classList.contains('is-open');
+			const limit = parseFloat(getComputedStyle(document.documentElement).fontSize) * 34;
+			const overflowing = clip.scrollHeight > limit + 8;
+			clip.classList.toggle('is-clipped', overflowing);
+			btn.hidden = !overflowing;
+			btn.textContent = open ? 'Show fewer comments' : 'Show all comments';
+		};
+		new MutationObserver(sync).observe(clip, { childList: true, subtree: true });
+		window.addEventListener('resize', sync);
+		btn.addEventListener('click', () => {
+			const open = clip.classList.toggle('is-open');
+			sync();
+			if (!open) clip.closest('.comments-section')?.scrollIntoView({ block: 'start' });
+		});
+		sync();
+	});
+</script>
+
 <style>
 	.comments-section {
 		margin-bottom: 2.75rem;
@@ -105,6 +140,38 @@ const twikooMountId = `${id}-twikoo`;
 		color: rgb(var(--gray));
 		font-size: 0.95rem;
 		line-height: 1.5;
+	}
+
+/* 可折叠：先露出输入框和最前面几条，其余用渐隐遮住 */
+	.comments-section__clip.is-collapsible:not(.is-open) {
+		max-height: 34rem;
+		overflow: hidden;
+	}
+	.comments-section__clip.is-collapsible.is-clipped:not(.is-open) {
+		-webkit-mask-image: linear-gradient(#000 calc(100% - 6rem), transparent);
+		mask-image: linear-gradient(#000 calc(100% - 6rem), transparent);
+	}
+	.comments-section__more {
+		display: block;
+		margin: 0.25rem auto 0;
+		padding: 0.4em 1.1em;
+		border: 1px solid rgba(var(--gray), 0.2);
+		border-radius: 999px;
+		background: #fff;
+		color: rgb(var(--gray-dark));
+		font: inherit;
+		font-size: 0.85rem;
+		cursor: pointer;
+		transition:
+			border-color 0.15s ease,
+			color 0.15s ease;
+	}
+	.comments-section__more[hidden] {
+		display: none;
+	}
+	.comments-section__more:hover {
+		border-color: var(--accent);
+		color: rgb(var(--black));
 	}
 
 	.comments-section__twikoo {

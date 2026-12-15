@@ -1,183 +1,105 @@
 ---
-import { Icon } from 'astro-icon/components';
 import { NEWS_CATEGORY_META, type NewsItem } from '../../data/homepage';
 
 interface Props {
 	items: NewsItem[];
 	title?: string;
-	/** 默认展示的条数，其余收起 */
-	visibleCount?: number;
+	/** 只显示最近几条（主页预览用）；不传则全部显示 */
+	limit?: number;
+	/** 标题右侧「All news」链接的地址；通常和 limit 一起用 */
+	moreHref?: string;
+	/** 按年份分组并加年份小标题（News 页用） */
+	groupByYear?: boolean;
 }
 
-const { items, title = 'News', visibleCount = 5 } = Astro.props;
+const { items, title = 'News', limit, moreHref, groupByYear = false } = Astro.props;
 
-const visibleItems = items.slice(0, visibleCount);
-const olderItems = items.slice(visibleCount);
-const hasOlder = olderItems.length > 0;
+const shown = limit ? items.slice(0, limit) : items;
+/** 消息正文里的站外链接一律在新标签页打开 */
+const withNewTab = (html: string) =>
+	html.replace(/<a href="(https?:\/\/[^"]*)"/g, '<a href="$1" target="_blank" rel="noopener noreferrer"');
+const yearOf = (n: NewsItem) => n.date.slice(0, 4);
+const groups: { year: string; items: NewsItem[] }[] = [];
+for (const n of shown) {
+	const y = groupByYear ? yearOf(n) : '';
+	const last = groups[groups.length - 1];
+	if (last && last.year === y) last.items.push(n);
+	else groups.push({ year: y, items: [n] });
+}
 ---
 
-<section class="home-section home-news" id="news">
-	<h2 class="home-section__title">{title}</h2>
-	<div class="home-news__stream" id="home-news-stream">
-		<ul class="home-news__list">
-			{
-				visibleItems.map((n) => {
-					const meta = NEWS_CATEGORY_META[n.category];
-					return (
-						<li class="home-news__item">
-							<span class="home-news__date">{n.date}</span>
-							<span class="home-news__badge" data-category={n.category}>
-								<span class="home-news__badge-emoji" aria-hidden="true">{meta.emoji}</span>
-								<span class="home-news__badge-label">{meta.label}</span>
-							</span>
-							{n.html ? (
-								<span class="home-news__text" set:html={n.html} />
-							) : (
-								<span class="home-news__text">{n.text}</span>
-							)}
-						</li>
-					);
-				})
-			}
-		</ul>
-		{
-			hasOlder && (
-				<ul class="home-news__list home-news__list--older" id="home-news-older" aria-hidden="true">
-					{
-						olderItems.map((n) => {
-							const meta = NEWS_CATEGORY_META[n.category];
-							return (
-								<li class="home-news__item">
-									<span class="home-news__date">{n.date}</span>
-									<span class="home-news__badge" data-category={n.category}>
-										<span class="home-news__badge-emoji" aria-hidden="true">{meta.emoji}</span>
-										<span class="home-news__badge-label">{meta.label}</span>
-									</span>
-									{n.html ? (
-										<span class="home-news__text" set:html={n.html} />
-									) : (
-										<span class="home-news__text">{n.text}</span>
-									)}
-								</li>
-							);
-						})
-					}
-				</ul>
-			)
-		}
-	</div>
+<section class:list={['home-section home-news', groupByYear && 'home-news--grouped']} id="news">
 	{
-		hasOlder && (
-			<button
-				type="button"
-				class="home-news__fold"
-				id="home-news-toggle"
-				aria-expanded="false"
-				aria-controls="home-news-older"
-				aria-label={`Show ${olderItems.length} earlier updates`}
-			>
-				<span class="home-news__fold-line" aria-hidden="true"></span>
-				<span class="home-news__fold-chip">
-					<span class="home-news__fold-icon" aria-hidden="true">
-						<Icon name="material-symbols:unfold-more-rounded" />
-					</span>
-					<span
-						class="home-news__fold-label"
-						data-label-show="Earlier updates"
-						data-label-hide="Show fewer"
-					>
-						Earlier updates
-					</span>
-				</span>
-				<span class="home-news__fold-line" aria-hidden="true"></span>
-			</button>
+		!groupByYear && (
+			<h2 class="home-section__title">
+				{title}
+				{moreHref && (
+					<a class="home-section__more" href={moreHref}>
+						All news
+					</a>
+				)}
+			</h2>
 		)
+	}
+	{
+		groups.map((g) => (
+			<>
+				{g.year && (
+					<h2 class="home-news__year" id={`y${g.year}`}>
+						{g.year}
+					</h2>
+				)}
+				<ul class="home-news__list">
+					{g.items.map((n) => {
+						const meta = NEWS_CATEGORY_META[n.category];
+						return (
+							<li class="home-news__item">
+								<span class="home-news__date">{n.date}</span>
+								<span class="home-news__badge" data-category={n.category}>
+									<span class="home-news__badge-emoji" aria-hidden="true">
+										{meta.emoji}
+									</span>
+									<span class="home-news__badge-label">{meta.label}</span>
+								</span>
+								{n.papers && n.papers.length > 0 ? (
+									<details class="home-news__text home-news__details">
+										<summary>
+											{n.html ? <span set:html={withNewTab(n.html)} /> : <span>{n.text}</span>}
+											<span class="home-news__chevron" aria-hidden="true" />
+										</summary>
+										<ul class="home-news__papers">
+											{n.papers.map((p) => (
+												<li>
+													{p.title}
+													{p.href && (
+														<>
+															{' '}
+															<a href={p.href} target="_blank" rel="noopener noreferrer">
+																Link
+															</a>
+														</>
+													)}
+												</li>
+											))}
+										</ul>
+									</details>
+								) : n.html ? (
+									<span class="home-news__text" set:html={withNewTab(n.html)} />
+								) : (
+									<span class="home-news__text">{n.text}</span>
+								)}
+							</li>
+						);
+					})}
+				</ul>
+			</>
+		))
 	}
 </section>
 
 <style>
 	.home-news__stream {
 		position: relative;
-	}
-
-	.home-news__list--older {
-		margin-top: 0;
-	}
-
-	.home-news__stream:not(.is-expanded) .home-news__list--older {
-		display: none;
-	}
-
-	.home-news__fold {
-		display: flex;
-		align-items: center;
-		gap: 0.7rem;
-		width: 100%;
-		margin-top: 0.55rem;
-		padding: 0;
-		border: none;
-		background: none;
-		cursor: pointer;
-		font-family: inherit;
-	}
-
-	.home-news__fold-line {
-		flex: 1 1 auto;
-		height: 1px;
-		background: rgba(var(--gray), 0.14);
-	}
-
-	.home-news__fold-chip {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.38em;
-		flex-shrink: 0;
-		padding: 0.32em 0.72em 0.28em;
-		border: 1px solid rgba(var(--gray), 0.16);
-		border-radius: 999px;
-		background: color-mix(in oklch, #fff 88%, rgb(var(--gray-light)) 12%);
-		color: rgb(var(--gray));
-		font-size: 0.78rem;
-		font-weight: 500;
-		line-height: 1.3;
-		white-space: nowrap;
-		transition:
-			border-color 0.15s ease,
-			background 0.15s ease,
-			color 0.15s ease,
-			box-shadow 0.15s ease;
-	}
-
-	.home-news__fold:hover .home-news__fold-chip,
-	.home-news__fold:focus-visible .home-news__fold-chip {
-		border-color: color-mix(in oklch, var(--accent) 28%, rgba(var(--gray), 0.16) 72%);
-		background: color-mix(in oklch, var(--accent) 6%, #fff 94%);
-		color: color-mix(in oklch, var(--accent) 62%, rgb(var(--black)) 38%);
-		box-shadow: 0 1px 0 color-mix(in oklch, var(--accent) 8%, transparent 92%);
-	}
-
-	.home-news__fold:focus-visible {
-		outline: none;
-	}
-
-	.home-news__fold:focus-visible .home-news__fold-chip {
-		outline: 2px solid color-mix(in oklch, var(--accent) 35%, transparent 65%);
-		outline-offset: 2px;
-	}
-
-	.home-news__fold-icon {
-		display: inline-flex;
-		line-height: 0;
-		transition: transform 0.22s ease;
-	}
-
-	.home-news__fold-icon :global(svg) {
-		width: 1.05em;
-		height: 1.05em;
-	}
-
-	.home-news__fold[aria-expanded='true'] .home-news__fold-icon {
-		transform: rotate(180deg);
 	}
 
 	.home-news__badge {
@@ -188,7 +110,7 @@ const hasOlder = olderItems.length > 0;
 		box-sizing: border-box;
 		width: 100%;
 		min-width: 0;
-		padding: 0.1em 0.2em;
+		padding: 0.16em 0.2em 0.04em; /* 上多下少：让底色块以字母的视觉中线为中心 */
 		border-radius: 4px;
 		font-size: 0.75rem;
 		font-weight: 600;
@@ -214,16 +136,6 @@ const hasOlder = olderItems.length > 0;
 	}
 
 	@media (max-width: 560px) {
-		.home-news__fold {
-			margin-top: 0.4rem;
-			gap: 0.55rem;
-		}
-
-		.home-news__fold-chip {
-			font-size: 0.74rem;
-			padding: 0.28em 0.62em 0.24em;
-		}
-
 		.home-news__badge {
 			display: inline-flex;
 			width: auto;
@@ -243,32 +155,115 @@ const hasOlder = olderItems.length > 0;
 		}
 	}
 
-	@media (prefers-reduced-motion: reduce) {
-		.home-news__fold-chip,
-		.home-news__fold-icon {
-			transition: none;
+/* —— 可展开的消息：点开显示对应论文 —— */
+	.home-news__details > summary {
+		list-style: none;
+		cursor: pointer;
+	}
+	.home-news__details > summary::-webkit-details-marker {
+		display: none;
+	}
+	.home-news__chevron {
+		display: inline-block;
+		width: 0.4em;
+		height: 0.4em;
+		margin-left: 0.45em;
+		border-right: 1.5px solid rgb(var(--gray));
+		border-bottom: 1.5px solid rgb(var(--gray));
+		transform: translateY(-0.2em) rotate(45deg);
+		transition: transform 0.15s ease;
+	}
+	.home-news__details[open] .home-news__chevron {
+		transform: translateY(0.05em) rotate(-135deg);
+	}
+	.home-news__details > summary:hover .home-news__chevron {
+		border-color: rgb(var(--black));
+	}
+	.home-news__papers {
+		list-style: none;
+		margin: 0.4rem 0 0.25rem;
+		padding: 0 0 0 0.85rem;
+		border-left: 2px solid rgba(var(--gray), 0.25);
+		font-size: 0.9em;
+		color: rgb(var(--gray-dark));
+	}
+	.home-news__papers li {
+		padding: 0.12rem 0;
+	}
+
+	.home-news__year {
+		margin: 2rem 0 0.4rem;
+		font-size: 1.25rem;
+		font-weight: 700;
+		line-height: 1.2;
+		color: rgb(var(--black));
+		scroll-margin-top: calc(var(--site-header-height) + 1rem);
+	}
+	.home-news__year:first-child {
+		margin-top: 0;
+	}
+
+	/* —— 每一行：日期 | 类别标签 | 正文 —— */
+	:global(.home-news__list) {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	:global(.home-news__item) {
+		display: grid;
+		grid-template-columns: 7ch 5rem minmax(0,1fr);
+		column-gap: 0.32rem;
+		row-gap: 0.15rem;
+		align-items: baseline; /* 日期、标签、正文首行共用一条基线 */
+		margin-bottom: 0;
+		padding: 0.45rem 0;
+		line-height: 1.45;
+		border-bottom: 1px solid rgba(var(--gray), 0.14);
+	}
+	:global(.home-news__item:last-child) {
+		border-bottom: none;
+		padding-bottom: 0.15rem;
+	}
+	:global(.home-news__date) {
+		font-weight: 600;
+		font-size: 0.75rem;
+		color: rgb(var(--black));
+		font-variant-numeric: tabular-nums;
+		letter-spacing: -0.02em;
+		white-space: nowrap;
+	}
+	:global(.home-news__text) {
+		color: rgb(var(--gray-dark));
+		font-size: 0.9375rem;
+	}
+	/*
+	 * 窄屏：日期、badge、描述同一连续行内排版；描述过长换行时与块左缘对齐（无悬挂缩进）
+	 */
+	@media (max-width: 560px) {
+			:global(.home-news__item) {
+			display: block;
+			padding: 0.28rem 0 0.42rem;
+			line-height: 1.55;
+			text-align: start;
+			border-bottom-color: rgba(var(--gray), 0.1);
+		}
+		:global(.home-news__item:last-child) {
+			padding-bottom: 0.2rem;
+		}
+		:global(.home-news__date) {
+			display: inline;
+			margin-right: 0.3em;
+			vertical-align: baseline;
+			padding-top: 0;
+			font-size: 0.6875rem;
+			font-weight: 600;
+			opacity: 0.92;
+		}
+		:global(.home-news__text) {
+			display: inline;
+			vertical-align: baseline;
+			font-size: 0.875rem;
+			text-indent: 0;
 		}
 	}
 </style>
-
-<script>
-	const stream = document.getElementById('home-news-stream');
-	const toggle = document.getElementById('home-news-toggle');
-	const olderList = document.getElementById('home-news-older');
-	const label = toggle?.querySelector('.home-news__fold-label');
-	const showAriaLabel = toggle?.getAttribute('aria-label') ?? 'Show earlier updates';
-	const hideAriaLabel = 'Show fewer updates';
-
-	toggle?.addEventListener('click', () => {
-		if (!stream || !toggle || !olderList || !label) return;
-		const expanded = toggle.getAttribute('aria-expanded') === 'true';
-		const nextExpanded = !expanded;
-		toggle.setAttribute('aria-expanded', nextExpanded ? 'true' : 'false');
-		toggle.setAttribute('aria-label', nextExpanded ? hideAriaLabel : showAriaLabel);
-		stream.classList.toggle('is-expanded', nextExpanded);
-		olderList.setAttribute('aria-hidden', nextExpanded ? 'false' : 'true');
-		const showLabel = label.getAttribute('data-label-show') ?? 'Earlier updates';
-		const hideLabel = label.getAttribute('data-label-hide') ?? 'Show fewer';
-		label.textContent = nextExpanded ? hideLabel : showLabel;
-	});
-</script>

@@ -1,1415 +1,160 @@
 ---
-// 主页：Ubuntu 风格的桌面版；经典主页在 /classic
-// 论文 / 新闻 / 相册 / 友链在构建时从现有数据文件注入，改数据文件即可同步
-import { getAllPapersSorted, getPaperAuthorFilterRole, SELF_AUTHOR_NAME } from '../data/papers';
-import { getCollection } from 'astro:content';
-import { newsItems } from '../data/homepage';
-import { galleryConfig } from '../data/gallery';
-import { getEnabledFriends } from '../data/friends';
+import BaseHead from '../components/BaseHead.astro';
+import Footer from '../components/Footer.astro';
+import Header from '../components/Header.astro';
+import HomeAvatar from '../components/home/HomeAvatar.astro';
+import HomeWelcomeContent from '../content/home/HomeWelcomeContent.md';
+import HomeServiceContent from '../content/home/HomeService.md';
+import HomeNews from '../components/home/HomeNews.astro';
+import HomePublications from '../components/home/HomePublications.astro';
+import HomeAcademicService from '../components/home/HomeAcademicService.astro';
+import HomeBlog from '../components/home/HomeBlog.astro';
+import Comments from '../components/Comments.astro';
+import {
+	homeHero,
+	newsItems,
+	publicationsGlobalNote,
+	publicationsMoreHref,
+	socialLinks,
+} from '../data/homepage';
+import { getFeaturedPapers } from '../data/papers';
+import { SITE_DESCRIPTION } from '../consts';
 import { siteVisibility } from '../data/siteVisibility';
-import { TWIKOO_CDN, getTwikooConfig } from '../data/commentConfig';
-import { buildAlbumGalleryImages, listGalleryImageFiles, resolveCoverFilename } from '../utils/galleryImages';
+import { getListedPosts } from '../utils/posts';
 
-const escapeHtml = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
-
-const papers = getAllPapersSorted().map((p) => ({
-	venue: p.venue ?? '',
-	title: p.title,
-	year: p.year,
-	filter: getPaperAuthorFilterRole(p),
-	authors: p.authors.map((a) => ({ name: a.name, self: a.name === SELF_AUTHOR_NAME, eq: !!a.equalContrib, corr: !!a.corresponding })),
-	tldr: p.tldr ?? '',
-	demo: p.demo?.src || '',
-	links: p.links.map((l) => [l.label, l.href]),
-}));
-
-const news = newsItems.map((n) => ({ date: n.date, category: n.category, html: n.html ?? escapeHtml(n.text ?? '') }));
-
-const albums = siteVisibility.gallery
-	? (
-			await Promise.all(
-				galleryConfig.albums.map(async (a) => {
-					const images = await buildAlbumGalleryImages(a.id);
-					const files = listGalleryImageFiles(a.id);
-					const cover = images[files.indexOf(resolveCoverFilename(a.cover, files) ?? '')] ?? images[0];
-					return { id: a.id, name: a.name, cover: cover?.thumb ?? '', images: images.map((i) => ({ thumb: i.thumb, full: i.full })) };
-				}),
-			)
-		).filter((a) => a.images.length)
-	: [];
-
-const friends = siteVisibility.friends
-	? getEnabledFriends().map((f) => ({ name: f.title, avatar: f.imgurl, url: f.siteurl, org: (f.affiliations ?? []).join(' · '), category: f.category }))
-	: [];
-
-// 博客分类在站内是中文名，桌面版显示英文；未列出的分类原样显示
-const CATEGORY_EN: Record<string, string> = {
-	课外学习: 'Self-study',
-	CUMT课程笔记: 'CUMT Course Notes',
-	生活杂记: 'Life',
-	开发项目: 'Projects',
-	刷题记录: 'Coding Practice',
-	博客指南: 'Blog Guide',
-	文章示例: 'Examples',
-};
-const posts = siteVisibility.blog
-	? (await getCollection('blog'))
-			.sort((a, b) => b.data.publishedDate.valueOf() - a.data.publishedDate.valueOf())
-			.map((p) => ({
-				id: p.id,
-				title: p.data.title,
-				date: p.data.publishedDate.toISOString().slice(0, 10),
-				category: p.data.category ? (CATEGORY_EN[p.data.category] ?? p.data.category) : 'Uncategorized',
-			}))
-	: [];
-
-const twikooCfg = getTwikooConfig();
-const twikoo = twikooCfg.enabled ? { cdn: TWIKOO_CDN, envId: twikooCfg.envId, region: twikooCfg.region ?? '', lang: twikooCfg.lang ?? '' } : null;
-
-const deskData = JSON.stringify({ papers, news, albums, friends, posts, twikoo }).replace(/</g, '\\u003c');
+const featuredPapers = getFeaturedPapers();
+/** 主页 Blog 预览显示最近几篇 */
+const latestPosts = siteVisibility.blog ? (await getListedPosts()).filter((p) => p.data.featured).slice(0, 5) : [];
 ---
+
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Junyao Hu</title>
-<meta name="description" content="Junyao Hu — first-year Ph.D. student at PolyU School of Fashion and Textiles. Creative content production with generative AI." />
-<link rel="icon" href="/favicon.ico" />
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&family=Ubuntu+Mono:wght@400;700&display=swap" rel="stylesheet" />
-<style is:inline>
-	:root {
-		--orange: #e95420;
-		--bar: #0f0f0f;
-		--win: #fafafa;
-		--head: #ebebeb;
-		--line: rgba(0, 0, 0, 0.1);
-		--text: #3d3d3d;
-		--muted: #7a7a7a;
-		--sel: rgba(233, 84, 32, 0.12);
-		--font: 'Ubuntu', system-ui, sans-serif;
-		--mono: 'Ubuntu Mono', 'JetBrains Mono', Consolas, monospace;
-		--top: 32px;
-	}
-	* { box-sizing: border-box; }
-	html, body { margin: 0; height: 100%; overflow: hidden; font-family: var(--font); color: var(--text); background: #000; font-size: 14px; }
-	button { font: inherit; color: inherit; }
-	a { color: var(--orange); }
-	.dim { color: var(--muted); }
+	<head>
+		<BaseHead title="Home" description={SITE_DESCRIPTION} />
+	</head>
+	<body>
+		<Header />
+		<main class="home">
+			<div class="home__inner">
+				<HomeAvatar
+					name={homeHero.name}
+					nameZh={homeHero.nameZh}
+					tagline={homeHero.tagline}
+					avatar={homeHero.avatar}
+					socialLinks={socialLinks}
+					updated={homeHero.updated}
+				>
+					<HomeWelcomeContent />
+				</HomeAvatar>
 
-	/* ── wallpaper ── */
-	#wall { position: fixed; inset: 0; z-index: 0; }
-	#wall svg { width: 100%; height: 100%; display: block; }
+				<HomeNews items={newsItems} limit={5} moreHref="/news" />
 
-	/* ── splash ── */
-	#splash { position: fixed; inset: 0; z-index: 9000; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; color: #fff; transition: opacity .5s; }
-	#splash .mark { font-size: 40px; font-weight: 300; }
-	#splash .mark b { color: var(--orange); font-weight: 700; }
-	.dots { display: flex; gap: 10px; }
-	.dots i { width: 8px; height: 8px; border-radius: 50%; background: #fff; opacity: .25; animation: dot 1s infinite; }
-	.dots i:nth-child(2) { animation-delay: .15s; } .dots i:nth-child(3) { animation-delay: .3s; } .dots i:nth-child(4) { animation-delay: .45s; } .dots i:nth-child(5) { animation-delay: .6s; }
-	@keyframes dot { 30% { opacity: 1; background: var(--orange); } }
-	.fade { opacity: 0; pointer-events: none; }
+				<HomePublications
+					papers={featuredPapers}
+					moreHref={publicationsMoreHref}
+					note={publicationsGlobalNote}
+				/>
 
+				{latestPosts.length > 0 && <HomeBlog posts={latestPosts} />}
 
-	/* ── top bar ── */
-	#topbar { position: fixed; left: 0; right: 0; top: 0; height: var(--top); z-index: 8900; background: var(--bar); color: #fff; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 8px; user-select: none; }
-	#appName { padding: 0 12px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	#topbar .pill { height: 24px; padding: 0 12px; border-radius: 99px; border: 0; background: transparent; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
-	#topbar .pill:hover, #topbar .pill.on { background: rgba(255, 255, 255, .16); }
-	#clock { font-weight: 500; cursor: default; }
-	.tray { justify-self: end; display: flex; gap: 2px; align-items: center; }
-	.tray svg { width: 16px; height: 16px; fill: #fff; }
+				<HomeAcademicService>
+					<HomeServiceContent />
+				</HomeAcademicService>
 
-	.menu { position: fixed; z-index: 8950; min-width: 230px; padding: 8px; border-radius: 14px; background: #2a2a2a; color: #fff; box-shadow: 0 14px 40px rgba(0, 0, 0, .5); display: none; }
-	.menu.open { display: block; animation: pop .14s ease-out; }
-	.menu .mi { padding: 9px 12px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 10px; }
-	.menu .mi:hover { background: rgba(255, 255, 255, .1); }
-	.menu a.mi { color: #fff; text-decoration: none; }
-	.menu hr { border: 0; border-top: 1px solid rgba(255, 255, 255, .1); margin: 6px 4px; }
-	#sysmenu { right: 8px; top: calc(var(--top) + 6px); }
-
-	/* ── desktop icons ── */
-	#desktop { position: fixed; inset: var(--top) 0 0 0; z-index: 1; }
-	#dicons { position: absolute; inset: 14px; pointer-events: none; }
-	.dcol { position: absolute; display: grid; grid-auto-flow: column; grid-template-rows: repeat(auto-fill, 98px); grid-auto-columns: 96px; gap: 4px; pointer-events: auto; }
-	.dcol.left { left: 0; top: 0; bottom: 110px; }
-	.dcol.right { right: 0; top: 0; bottom: 0; direction: rtl; } /* 竖排；放不下时向左再开一列 */
-	.dcol.right .di { direction: ltr; }
-	.dcol.trash { left: 0; bottom: 0; }
-	.di { padding: 8px 4px; border-radius: 10px; display: flex; flex-direction: column; align-items: center; gap: 6px; color: #fff; text-align: center; font-size: 13px; text-shadow: 0 1px 3px rgba(0, 0, 0, .7); cursor: pointer; user-select: none; }
-	.di svg { width: 50px; height: 50px; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .3)); }
-	.di:hover { background: rgba(255, 255, 255, .15); }
-
-	/* ── windows (Yaru-ish) ── */
-	.win { position: absolute; min-width: 320px; min-height: 200px; background: var(--win); border-radius: 12px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .18), 0 18px 50px rgba(0, 0, 0, .45); display: flex; flex-direction: column; overflow: hidden; resize: both; animation: pop .16s ease-out; }
-	@keyframes pop { from { transform: scale(.95); opacity: 0; } }
-	.win.min { display: none; }
-	.win.max { left: 0 !important; top: 0 !important; width: 100% !important; height: 100% !important; border-radius: 0; resize: none; }
-	.hb { height: 46px; flex: none; display: flex; align-items: center; padding: 0 8px 0 12px; background: var(--head); border-bottom: 1px solid var(--line); cursor: grab; user-select: none; gap: 8px; }
-	.win:not([data-active='1']) .hb { background: #f2f2f2; color: #999; }
-	.hb:active { cursor: grabbing; }
-	.hb .t { flex: 1; text-align: center; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 84px; }
-	.hb .ctl { display: flex; gap: 8px; }
-	.hb .ctl button { width: 24px; height: 24px; border-radius: 50%; border: 0; background: rgba(0, 0, 0, .08); cursor: pointer; display: grid; place-items: center; padding: 0; }
-	.hb .ctl button:hover { background: rgba(0, 0, 0, .16); }
-	.hb .ctl button.x:hover { background: var(--orange); color: #fff; }
-	.hb .ctl svg { width: 10px; height: 10px; stroke: currentColor; stroke-width: 1.6; fill: none; }
-	.content { flex: 1; overflow: auto; position: relative; }
-	.pad { padding: 16px 20px; line-height: 1.65; }
-
-	/* files */
-	.files { display: flex; height: 100%; }
-	.files aside { width: 180px; flex: none; background: #f0f0f0; border-right: 1px solid var(--line); padding: 8px; }
-	.files aside .pl { padding: 7px 10px; border-radius: 8px; cursor: pointer; display: flex; gap: 10px; align-items: center; font-size: 13.5px; }
-	.files aside .pl svg { width: 18px; height: 18px; }
-	.files aside .pl:hover { background: rgba(0, 0, 0, .05); }
-	.files aside .pl.on { background: var(--sel); color: var(--orange); font-weight: 500; }
-	.files main { flex: 1; overflow: auto; display: flex; flex-direction: column; }
-	.crumb { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--muted); }
-	.crumb .c { padding: 3px 10px; border-radius: 99px; background: rgba(0, 0, 0, .06); color: var(--text); cursor: pointer; }
-	.crumb .c:last-child { font-weight: 700; }
-	.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; padding: 14px; }
-	.fi { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px; border-radius: 10px; cursor: pointer; text-align: center; font-size: 12.5px; line-height: 1.3; word-break: break-word; color: inherit; text-decoration: none; }
-	.fi svg { width: 56px; height: 56px; }
-	.fi:hover { background: var(--sel); }
-	.rows { padding: 6px 10px; }
-	.row { display: grid; grid-template-columns: 32px minmax(0, 1fr) 90px; gap: 10px; align-items: center; padding: 9px 8px; border-radius: 8px; cursor: pointer; }
-	.row:hover { background: var(--sel); }
-	.row svg { width: 28px; height: 28px; }
-	.row .nm { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.row .sub { color: var(--muted); font-size: 12px; }
-	.row.post { color: inherit; text-decoration: none; }
-	.row .dt { justify-self: end; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
-	.row .vn { justify-self: end; font-size: 12px; font-weight: 700; color: #fff; background: var(--orange); border-radius: 6px; padding: 1px 8px; }
-	.foot { margin-top: auto; padding: 8px 14px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line); }
-
-	/* text editor */
-	.editor { font: 15px/1.7 var(--mono); padding: 10px 0; }
-	.ln { display: flex; }
-	.ln .no { width: 44px; flex: none; text-align: right; padding-right: 14px; color: #b0b0b0; user-select: none; }
-	.ln .tx { white-space: pre-wrap; padding-right: 16px; }
-	.md-h { color: var(--orange); font-weight: 700; }
-	.md-q { color: #888; font-style: italic; }
-	.md-b { color: #77216f; }
-
-	/* document viewer */
-	.doc { background: #d8d8d8; min-height: 100%; padding: 18px; }
-	.page { max-width: 640px; margin: 0 auto; background: #fff; padding: 26px 30px; box-shadow: 0 2px 10px rgba(0, 0, 0, .15); line-height: 1.6; }
-	.page h2 { margin: 6px 0 10px; font-size: 19px; line-height: 1.35; color: #222; }
-	.page img { width: 100%; border-radius: 6px; margin: 10px 0; border: 1px solid var(--line); }
-	.btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-	.btns a { padding: 5px 14px; border-radius: 99px; background: #f0f0f0; text-decoration: none; color: var(--text); font-size: 13px; }
-	.btns a:hover { background: var(--orange); color: #fff; }
-	.chip { display: inline-block; padding: 0 8px; border-radius: 6px; background: var(--orange); color: #fff; font-size: 12px; font-weight: 700; }
-
-	/* photos */
-	.photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 4px; padding: 4px; }
-	.photos img { width: 100%; aspect-ratio: 1; object-fit: cover; cursor: zoom-in; display: block; }
-
-	/* filter chips (publications / friends) */
-	.chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 14px 0; }
-	.chips button { border: 1px solid var(--line); background: #fff; border-radius: 99px; padding: 3px 12px; font-size: 12.5px; cursor: pointer; }
-	.chips button:hover { border-color: var(--orange); }
-	.chips button.on { background: var(--orange); border-color: var(--orange); color: #fff; }
-	.chips button small { opacity: .7; margin-left: 2px; }
-	.authors { color: #555; font-size: 13px; margin-bottom: 4px; }
-	.authors b { color: #222; text-decoration: underline; text-underline-offset: 2px; }
-
-	/* photo albums */
-	.albums { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; padding: 14px; }
-	.album { cursor: pointer; border-radius: 10px; padding: 6px; }
-	.album:hover { background: var(--sel); }
-	.album .cv { aspect-ratio: 1; border-radius: 8px; background: #ddd center/cover; box-shadow: 4px 4px 0 -1px #fff, 4px 4px 0 0 #ccc, 0 1px 3px rgba(0, 0, 0, .15); }
-	.album .an { margin-top: 10px; font-weight: 500; }
-	.album .ac { font-size: 12px; color: var(--muted); }
-	.ph-bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
-	.ph-bar button { border: 0; background: rgba(0, 0, 0, .06); border-radius: 8px; padding: 4px 12px; cursor: pointer; }
-	.ph-bar button:hover { background: rgba(0, 0, 0, .12); }
-
-	/* contacts (friends) */
-	.contacts { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; padding: 12px 14px 14px; }
-	.ct { display: flex; gap: 10px; align-items: center; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: inherit; text-decoration: none; }
-	.ct:hover { border-color: var(--orange); background: #fff8f5; }
-	.ct img, .ct .ini { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; flex: none; background: #eee; }
-	.ct .ini { display: grid; place-items: center; font-weight: 700; color: #fff; background: linear-gradient(135deg, #e95420, #77216f); }
-	.ct .nm { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.ct .og { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.ct > div { min-width: 0; }
-
-	/* web browser (站内页面在桌面里的窗口中打开) */
-	.br { display: flex; flex-direction: column; height: 100%; }
-	.br-bar { display: flex; align-items: center; gap: 6px; padding: 6px 8px; background: #f0f0f0; border-bottom: 1px solid var(--line); }
-	.br-bar button { width: 30px; height: 30px; flex: none; border: 0; border-radius: 8px; background: transparent; cursor: pointer; font-size: 16px; line-height: 1; }
-	.br-bar button:hover { background: rgba(0, 0, 0, .08); }
-	.br-bar button:disabled { opacity: .3; cursor: default; background: transparent; }
-	.br-bar .ext { display: inline-flex; align-items: center; height: 30px; flex: none; padding: 0 12px; border: 1px solid var(--line); border-radius: 99px; background: #fff; color: var(--text); font-size: 13px; white-space: nowrap; text-decoration: none; }
-	.br-bar .ext:hover { border-color: var(--orange); color: var(--orange); }
-	.br-url { flex: 1; min-width: 0; padding: 5px 14px; border-radius: 99px; background: #fff; border: 1px solid var(--line); font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.br-url b { color: var(--text); font-weight: 500; }
-	.br iframe { flex: 1; width: 100%; border: 0; background: #fff; }
-	body.dragging iframe { pointer-events: none; }
-
-	/* guestbook */
-	.gb { padding: 18px 22px 24px; }
-	.gb h3 { margin: 0 0 4px; font-size: 18px; }
-	.gb > p { margin: 0 0 14px; }
-	.gb img { margin: 0; }
-
-	/* news (calendar agenda) */
-	.agenda { padding: 8px 18px 18px; }
-	.agenda h4 { margin: 18px 0 6px; font-size: 13px; color: var(--muted); letter-spacing: .06em; }
-	.ev { display: grid; grid-template-columns: 54px 4px 1fr; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
-	.ev .d { text-align: right; font-weight: 700; color: #555; font-size: 13px; line-height: 1.2; }
-	.ev .d small { display: block; font-weight: 400; color: var(--muted); }
-	.ev .bar { border-radius: 4px; }
-	.ev .tx { line-height: 1.5; }
-
-	/* ── Catnap (hidden rolling-block game, cozy) ── */
-	.cat { height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 16px 18px 18px; background: #fdf6ef; color: #9a8575; }
-	.cat-head { display: flex; align-items: center; justify-content: space-between; font-size: 13px; }
-	.cat-title { font-weight: 700; color: #c08a5e; }
-	.cat-new { font: inherit; font-weight: 700; cursor: pointer; color: #fff; background: #e7a977; border: 0; border-radius: 10px; padding: 6px 14px; }
-	.cat-new:hover { background: #dd9a63; }
-	.cat > * { flex-shrink: 0; }
-	.cat-stage { display: flex; justify-content: center; }
-	.cat-cv { width: 100%; max-width: 320px; aspect-ratio: 1 / 1; display: block; border-radius: 18px; background: radial-gradient(120% 90% at 50% 0%, #fff8ee 0%, #fbeee6 55%, #eef3e6 100%); }
-	.cat-pad { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-	.cat-row { display: flex; gap: 6px; }
-	.cat-pad button { font: inherit; font-size: 15px; cursor: pointer; width: 42px; height: 34px; border: 0; border-radius: 10px; background: #f0e0cf; color: #9a8575; }
-	.cat-pad button:hover { background: #e7d3bd; }
-	.cat-pad button:active { background: #e0c8ad; }
-	.cat-msg { min-height: 20px; }
-	.cat-win { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: #ffe6cb; border: 1px solid #f0c396; border-radius: 12px; padding: 10px 14px; font-size: 14px; color: #a06a3c; }
-	.cat-win b { color: #8a5526; }
-	.cat-win .dim { color: #c0936a; }
-	.cat-copy { font: inherit; font-weight: 700; cursor: pointer; color: #fff; background: #e7a977; border: 0; border-radius: 8px; padding: 6px 12px; }
-	.cat-copy:hover { background: #dd9a63; }
-	.cat-ok { color: #3b9c7a; font-weight: 700; }
-	.cat-hint { font-size: 12.5px; color: #bda792; text-align: center; }
-
-	/* ── Junyao Code (Claude Code style chat) ── */
-	.cc { background: #1f1e1d; color: #e8e6e3; font: 14.5px/1.55 var(--mono); height: 100%; display: flex; flex-direction: column; }
-	.cc .dim { color: #8f8b85; }
-	.cc code { font-family: var(--mono); font-size: .92em; color: #e3a07f; background: rgba(217,119,87,.14); padding: 0 5px; border-radius: 5px; }
-	.cc-scroll { flex: 1; overflow: auto; padding: 14px 16px 6px; scrollbar-width: thin; scrollbar-color: #4a4743 transparent; }
-	.cc-scroll::-webkit-scrollbar { width: 10px; }
-	.cc-scroll::-webkit-scrollbar-track { background: transparent; }
-	.cc-scroll::-webkit-scrollbar-thumb { background: #4a4743; border: 3px solid #1f1e1d; border-radius: 99px; }
-	.cc-scroll::-webkit-scrollbar-thumb:hover { background: #d97757; }
-	.cc-scroll::-webkit-scrollbar-corner { background: transparent; }
-	.cc-welcome { display: flex; gap: 16px; align-items: center; border: 1px solid #d97757; border-radius: 10px; padding: 12px 16px; }
-	.cc-welcome .ttl { font-weight: 700; }
-	.cc-welcome .ttl span { color: #d97757; }
-	.clawd { width: 66px; flex: none; }
-	.clawd .eyes { transform-origin: center 5.5px; animation: blink 4s infinite; }
-	@keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
-	.busy .clawd { animation: hop .5s infinite; }
-	@keyframes hop { 50% { transform: translateY(-4px); } }
-	.cc-tips { margin: 12px 2px 4px; }
-	.cc-tips ol { margin: 4px 0 0; padding-left: 22px; }
-	.cc-log > div { margin-top: 12px; }
-	.cc-user { color: #a9a49c; background: #2b2a28; border-radius: 6px; padding: 4px 10px; white-space: pre-wrap; }
-	.cc-msg { display: flex; gap: 8px; }
-	.cc-msg .dot, .cc-tool .dot { flex: none; }
-	.cc-msg .body { white-space: pre-wrap; }
-	.cc-msg .body a { color: #e3a07f; }
-	.cc .mail { color: #e3a07f; user-select: all; }
-	.cc-msg .body b { color: #fff; }
-	.cc-tool .dot { color: #6cc070; }
-	.cc-tool b { color: #fff; }
-	.cc-out { color: #8f8b85; padding-left: 4px; margin-top: 0 !important; white-space: pre-wrap; }
-	.cc-spin { color: #d97757; }
-	.cc-spin .s { display: inline-block; width: 1ch; }
-	.cc-box { margin: 6px 12px 0; border: 1px solid #5a5651; border-radius: 10px; display: flex; align-items: center; gap: 10px; padding: 8px 12px; }
-	.cc-box:focus-within { border-color: #8f8b85; }
-	.cc-box span { color: #8f8b85; }
-	.cc-box input { flex: 1; background: transparent; border: 0; outline: 0; color: #e8e6e3; font: inherit; }
-	.cc-box input::placeholder { color: #6f6b66; }
-	.cc-foot { display: flex; justify-content: space-between; gap: 10px; padding: 6px 14px 10px; font-size: 12.5px; color: #8f8b85; flex-wrap: wrap; }
-	.cc-chips { display: flex; gap: 6px; flex-wrap: wrap; }
-	.cc-chips button { border: 1px solid #4a4743; background: transparent; color: #cfcac3; border-radius: 99px; padding: 2px 10px; cursor: pointer; font: 12.5px var(--mono); }
-	.cc-chips button:hover { border-color: #d97757; color: #fff; }
-
-	/* ── lightbox ── */
-	#lightbox { position: fixed; inset: 0; background: rgba(0, 0, 0, .88); z-index: 9500; display: none; align-items: center; justify-content: center; cursor: zoom-out; }
-	#lightbox img { max-width: 92vw; max-height: 88vh; border-radius: 8px; }
-
-	/* 登录前隐藏桌面图标 */
-
-	@media (max-width: 680px) {
-		.dcol { grid-template-rows: repeat(auto-fill, 90px); grid-auto-columns: 84px; }
-		.win { left: 6px !important; top: 6px !important; width: calc(100% - 12px) !important; height: calc(100% - 12px) !important; resize: none; }
-		.win.max { left: 0 !important; top: 0 !important; width: 100% !important; height: 100% !important; }
-		.hb .t { padding-left: 0; text-align: left; }
-		.files aside { display: none; }
-		#topbar .hide-sm { display: none; }
-	}
-</style>
-</head>
-<body>
-
-<div id="wall"></div>
-
-<div id="splash"><div class="mark">junyao<b>.</b>os</div><div class="dots"><i></i><i></i><i></i><i></i><i></i></div></div>
-
-<div id="topbar">
-	<div id="appName">Junyao Hu</div>
-	<div id="clock"></div>
-	<div class="tray">
-		<button class="pill" id="sysBtn" aria-label="System menu">
-			<svg viewBox="0 0 16 16"><path d="M8 13.5 1 6.2a10 10 0 0 1 14 0z" /></svg>
-			<svg viewBox="0 0 16 16"><path d="M2 6h3l4-3.5v11L5 10H2zM11 5.5a3.5 3.5 0 0 1 0 5l-.8-.8a2.4 2.4 0 0 0 0-3.4z" /></svg>
-			<svg viewBox="0 0 16 16"><path d="M7.2 1h1.6v7H7.2zM4.2 3.4l1.1 1.1a4.5 4.5 0 1 0 5.4 0l1.1-1.1a6 6 0 1 1-7.6 0z" /></svg>
-		</button>
-	</div>
-</div>
-
-<div id="desktop"><div id="dicons"></div></div>
-<div class="menu" id="sysmenu">
-	<a class="mi" href="/classic" target="_blank" rel="noopener">↗ Classic homepage</a>
-</div>
-<div id="lightbox"><img alt="" /></div>
-
-<script is:inline set:html={`window.__DESK__ = ${deskData};`}></script>
-<script is:inline>
-const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-
-/* ═══════════ data：构建时由 frontmatter 注入（window.__DESK__） ═══════════ */
-const D = window.__DESK__;
-const ROLE = { first: 'First author', 'co-first': 'Co-first author', other: 'Co-author' };
-const PAPERS = D.papers.map(p => ({ ...p, short: p.title.split(':')[0].trim(), role: ROLE[p.filter] }));
-const NEWS = D.news.map(n => [n.date, n.category, n.html]);
-const ALBUMS = D.albums;
-// 每次打开都随机排序（分类筛选按钮的顺序也随之打乱）
-const shuffle = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const FRIENDS = D.friends;
-const POSTS = D.posts;
-const POST_CATS = [...new Set(POSTS.map(p => p.category))].sort((a, b) => POSTS.filter(p => p.category === b).length - POSTS.filter(p => p.category === a).length);
-const NEWS_META = { accepted: ['😋 Accepted', '#e95420'], activity: ['💼 Activity', '#3584e4'], study: ['✒️ Study', '#26a269'] };
-const newsMeta = c => NEWS_META[c] || [c, '#9a9996'];
-const EMAIL = 'hujunyao0329 AT gmail.com'; // 纯文本、不做 mailto 链接，避免被直接抓取
-const SCHOLAR = 'https://scholar.google.com/citations?user=pOgwDdcAAAAJ';
-
-/* ═══════════ icons (inline SVG) ═══════════ */
-const folder = (glyph = '') => `<svg viewBox="0 0 48 48"><path d="M4 11a3 3 0 0 1 3-3h11l4 4h19a3 3 0 0 1 3 3v22a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z" fill="#c7461a"/><path d="M4 17a3 3 0 0 1 3-3h34a3 3 0 0 1 3 3v20a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z" fill="#e95420"/>${glyph ? `<text x="24" y="33" text-anchor="middle" font-size="14" fill="#fff" font-family="Ubuntu,sans-serif" font-weight="700">${glyph}</text>` : ''}</svg>`;
-const page = inner => `<svg viewBox="0 0 48 48"><path d="M11 4h18l10 10v28a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" fill="#fff" stroke="#ccc"/><path d="M29 4v10h10" fill="#e8e8e8" stroke="#ccc"/>${inner}</svg>`;
-const ICONS = {
-	home: folder('⌂'),
-	papers: folder('P'),
-	blog: folder('✎'),
-	photosFolder: folder('★'),
-	folder: folder(),
-	doc: page('<g stroke="#bbb" stroke-width="2"><path d="M15 22h18M15 27h18M15 32h12"/></g>'),
-	pdf: page('<rect x="9" y="26" width="24" height="11" rx="2" fill="#e01b24"/><text x="21" y="34.5" text-anchor="middle" font-size="8" font-weight="700" fill="#fff" font-family="sans-serif">PDF</text>'),
-	md: page('<text x="24" y="34" text-anchor="middle" font-size="10" font-weight="700" fill="#77216f" font-family="Ubuntu Mono,monospace">MD</text>'),
-	editor: `<svg viewBox="0 0 48 48"><rect x="7" y="5" width="34" height="38" rx="4" fill="#f6f5f4"/><rect x="7" y="5" width="34" height="9" rx="4" fill="#77216f"/><g stroke="#c0bfbc" stroke-width="2.4" stroke-linecap="round"><path d="M13 21h22M13 27h22M13 33h14"/></g><path d="M30 40l2-6 9-9 4 4-9 9z" fill="#e95420"/></svg>`,
-	files: `<svg viewBox="0 0 48 48"><rect x="5" y="9" width="38" height="31" rx="5" fill="#77216f"/><rect x="5" y="15" width="38" height="25" rx="5" fill="#9b3d8f"/><rect x="15" y="22" width="18" height="3" rx="1.5" fill="#fff" opacity=".85"/></svg>`,
-	photos: `<svg viewBox="0 0 48 48"><defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#62a0ea"/><stop offset="1" stop-color="#f6d32d"/></linearGradient></defs><rect x="5" y="7" width="38" height="34" rx="6" fill="url(#pg)"/><circle cx="33" cy="16" r="4" fill="#fff"/><path d="M5 35l11-12 9 9 5-5 13 11v-2 4a6 6 0 0 1-6 6H11a6 6 0 0 1-6-6z" fill="#26a269"/></svg>`,
-	news: () => `<svg viewBox="0 0 48 48"><rect x="6" y="7" width="36" height="35" rx="6" fill="#fff"/><path d="M6 13a6 6 0 0 1 6-6h24a6 6 0 0 1 6 6v4H6z" fill="#e01b24"/><text x="24" y="36" text-anchor="middle" font-size="16" font-weight="700" fill="#333" font-family="Ubuntu,sans-serif">${new Date().getDate()}</text></svg>`,
-	code: `<svg viewBox="0 0 48 48"><rect x="4" y="6" width="40" height="36" rx="7" fill="#1f1e1d"/><g fill="#d97757" shape-rendering="crispEdges"><rect x="15" y="15" width="18" height="10"/><rect x="11" y="18" width="4" height="4"/><rect x="33" y="18" width="4" height="4"/><rect x="16" y="25" width="2" height="5"/><rect x="20" y="25" width="2" height="5"/><rect x="26" y="25" width="2" height="5"/><rect x="30" y="25" width="2" height="5"/></g><g fill="#1f1e1d"><rect x="19" y="18" width="2" height="3"/><rect x="27" y="18" width="2" height="3"/></g><rect x="12" y="34" width="12" height="2.5" rx="1" fill="#8f8b85"/></svg>`,
-	guestbook: `<svg viewBox="0 0 48 48"><path d="M8 9h32a4 4 0 0 1 4 4v18a4 4 0 0 1-4 4H22l-9 7v-7H8a4 4 0 0 1-4-4V13a4 4 0 0 1 4-4z" fill="#e95420"/><g fill="#fff"><circle cx="16" cy="22" r="2.6"/><circle cx="24" cy="22" r="2.6"/><circle cx="32" cy="22" r="2.6"/></g></svg>`,
-	game: `<svg viewBox="0 0 48 48"><rect x="4" y="14" width="40" height="22" rx="11" fill="#5b3fb0"/><circle cx="33" cy="21" r="2.8" fill="#fcd34d"/><circle cx="38.5" cy="26" r="2.8" fill="#f0abfc"/><g fill="#fff"><rect x="10" y="23.6" width="9" height="2.8" rx="1.4"/><rect x="13.1" y="20.5" width="2.8" height="9" rx="1.4"/></g></svg>`,
-	browser: `<svg viewBox="0 0 48 48"><defs><linearGradient id="bwg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#62a0ea"/><stop offset="1" stop-color="#1a5fb4"/></linearGradient></defs><circle cx="24" cy="24" r="19" fill="url(#bwg)"/><g fill="none" stroke="#fff" stroke-width="2" opacity=".85"><ellipse cx="24" cy="24" rx="8" ry="19"/><path d="M5 24h38M8 14h32M8 34h32"/></g></svg>`,
-	contacts: `<svg viewBox="0 0 48 48"><rect x="8" y="5" width="32" height="38" rx="5" fill="#3584e4"/><rect x="5" y="11" width="5" height="4" rx="1.5" fill="#1c71d8"/><rect x="5" y="21" width="5" height="4" rx="1.5" fill="#1c71d8"/><rect x="5" y="31" width="5" height="4" rx="1.5" fill="#1c71d8"/><circle cx="25" cy="19" r="6" fill="#fff"/><path d="M14 35a11 9 0 0 1 22 0z" fill="#fff"/></svg>`,
-	trash: `<svg viewBox="0 0 48 48"><path d="M12 14h24l-2 26a3 3 0 0 1-3 3H17a3 3 0 0 1-3-3z" fill="#9a9996"/><rect x="9" y="9" width="30" height="6" rx="2" fill="#77767b"/><rect x="20" y="5" width="8" height="5" rx="1.5" fill="#77767b"/><g stroke="#deddda" stroke-width="2"><path d="M19 20v17M24 20v17M29 20v17"/></g></svg>`,
-};
-const icon = k => (typeof ICONS[k] === 'function' ? ICONS[k]() : ICONS[k]);
-
-/* Clawd-style pixel mascot */
-const CLAWD = `<svg class="clawd" viewBox="0 0 22 16" shape-rendering="crispEdges"><g fill="#d97757"><rect x="3" y="2" width="16" height="9"/><rect x="0" y="5" width="3" height="3"/><rect x="19" y="5" width="3" height="3"/><rect x="4" y="11" width="2" height="4"/><rect x="7" y="11" width="2" height="4"/><rect x="13" y="11" width="2" height="4"/><rect x="16" y="11" width="2" height="4"/></g><g class="eyes" fill="#1f1e1d"><rect x="7" y="4" width="2" height="3"/><rect x="13" y="4" width="2" height="3"/></g></svg>`;
-
-/* ═══════════ generated wallpaper ═══════════ */
-// 固定种子：每次打开都是同一张壁纸
-const P = ['#2c001e', '#77216f', '#e95420', '#ffb36b'];
-let seed = 20260329;
-const rnd = (a, b) => { seed = (seed * 16807) % 2147483647; return a + (seed / 2147483647) * (b - a); };
-function genWallpaper() {
-	const W = 1920, H = 1080;
-	const wave = (y0, amp, f, ph) => {
-		let d = `M0 ${y0.toFixed(1)}`;
-		for (let x = 0; x <= W; x += 32) {
-			const y = y0 + Math.sin((x / W) * Math.PI * 2 * f + ph) * amp + Math.sin((x / W) * Math.PI * 5.3 * f + ph * 1.7) * amp * 0.22;
-			d += ` L${x} ${y.toFixed(1)}`;
-		}
-		return d;
-	};
-	let stars = '', bokeh = '', fills = '', lines = '';
-	for (let i = 0; i < 70; i++) stars += `<circle cx="${rnd(0, W).toFixed(0)}" cy="${rnd(0, H * 0.55).toFixed(0)}" r="${rnd(0.6, 2.2).toFixed(1)}" fill="#fff" opacity="${rnd(0.08, 0.5).toFixed(2)}"/>`;
-	for (let i = 0; i < 7; i++) bokeh += `<circle cx="${rnd(0, W).toFixed(0)}" cy="${rnd(0, H).toFixed(0)}" r="${rnd(60, 220).toFixed(0)}" fill="${P[3]}" opacity="${rnd(0.03, 0.08).toFixed(2)}"/>`;
-	const n = 6;
-	for (let i = 0; i < n; i++) {
-		const y0 = H * (0.42 + i * 0.09) + rnd(-50, 50);
-		fills += `<path d="${wave(y0, rnd(50, 150), rnd(0.5, 1.4), rnd(0, 6.28))} L${W} ${H} L0 ${H} Z" fill="url(#w${i % 2})" opacity="${rnd(0.2, 0.42).toFixed(2)}"/>`;
-	}
-	const baseY = H * rnd(0.45, 0.6), amp = rnd(80, 160), f = rnd(0.6, 1.1), ph = rnd(0, 6.28);
-	for (let i = 0; i < 18; i++) lines += `<path d="${wave(baseY + i * 9, amp + i * 4, f, ph + i * 0.05)}" fill="none" stroke="#fff" stroke-width="1.2" opacity="${(0.03 + (i % 5) * 0.012).toFixed(3)}"/>`;
-	return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
-		<defs>
-			<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${P[0]}"/><stop offset=".6" stop-color="${P[1]}"/><stop offset="1" stop-color="${P[2]}"/></linearGradient>
-			<radialGradient id="glow" cx="${rnd(0.6, 0.9).toFixed(2)}" cy="${rnd(0.1, 0.3).toFixed(2)}" r=".65"><stop offset="0" stop-color="${P[3]}" stop-opacity=".55"/><stop offset="1" stop-color="${P[3]}" stop-opacity="0"/></radialGradient>
-			<linearGradient id="w0" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${P[2]}"/><stop offset="1" stop-color="${P[1]}"/></linearGradient>
-			<linearGradient id="w1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${P[1]}"/><stop offset="1" stop-color="${P[3]}"/></linearGradient>
-		</defs>
-		<rect width="${W}" height="${H}" fill="url(#bg)"/><rect width="${W}" height="${H}" fill="url(#glow)"/>
-		${stars}${bokeh}${fills}${lines}
-	</svg>`;
-}
-
-/* ═══════════ apps ═══════════ */
-const APPS = {
-	about: {
-		icon: 'editor', label: 'About Me', title: () => 'README.md — Text Editor', w: 640, h: 470,
-		render: () => {
-			const L = [
-				'<span class="md-h"># Junyao Hu (胡钧耀)</span>', '', '<span class="md-q">> I have a little dream to chase, and I have a long way to go.</span>', '',
-				'<span class="md-h">## Now</span>', 'Ph.D. student (Year 1) @ <a href="https://www.polyu.edu.hk/sft/" target="_blank">School of Fashion and Textiles</a>,', 'The Hong Kong Polytechnic University', 'Supervisor: <a href="https://scholar.google.com/citations?user=UhnQA3UAAAAJ" target="_blank">Dr. Xingxing Zou</a>', 'Co-supervisor: <a href="https://ieeexplore.ieee.org/author/37404835200" target="_blank">Prof. Calvin Wong Wai-keung</a>', '',
-				'<span class="md-h">## Focus</span>', 'Creative content production: 🎨 art · 🎬 film · 🎥 video · 👔 fashion · 😄 emotion', '',
-				'<span class="md-h">## Contact</span>', `- <span class="md-b">GitHub</span>: <a href="https://github.com/JunyaoHu" target="_blank">JunyaoHu</a>`, `- <span class="md-b">Email</span>: <span class="mail">${EMAIL}</span>`, `- <span class="md-b">Scholar</span>: <a href="${SCHOLAR}" target="_blank">Google Scholar</a>`, '',
-				'Collaborations are always welcome 🥰', '<span class="dim">(try chatting with me in Junyao Code)</span>',
-			];
-			return `<div class="editor">${L.map((t, i) => `<div class="ln"><span class="no">${i + 1}</span><span class="tx">${t || ' '}</span></div>`).join('')}</div>`;
-		},
-	},
-	files: {
-		icon: 'files', label: 'Files', title: w => 'Files — ' + locName(w ? w.state.loc : 'home'), w: 780, h: 520, state: () => ({ loc: 'home', pf: 'all', bf: 'all' }),
-		render: w => renderFiles(w),
-		click: (w, e) => filesClick(w, e),
-	},
-	gallery: {
-		icon: 'photos', label: 'Photos', title: w => 'Photos' + (w && w.state.album != null ? ' — ' + ALBUMS[w.state.album].name : ''), w: 700, h: 500, state: () => ({ album: null }),
-		render: w => {
-			const a = w.state.album;
-			if (a == null) return `<div class="albums">${ALBUMS.map((al, i) => `<div class="album" data-album="${i}"><div class="cv" style="background-image:url('${al.cover}')"></div><div class="an">${al.name}</div><div class="ac">${al.images.length} photo${al.images.length > 1 ? 's' : ''}</div></div>`).join('')}</div>`;
-			const al = ALBUMS[a];
-			return `<div class="ph-bar"><button data-album="back">‹ Albums</button><b>${al.name}</b><span class="dim">${al.images.length} photos</span></div><div class="photos">${al.images.map(im => `<img src="${im.thumb}" data-full="${im.full}" loading="lazy" alt="" />`).join('')}</div>`;
-		},
-		click: (w, e) => {
-			const al = e.target.closest('[data-album]'), im = e.target.closest('img[data-full]');
-			if (im) return lightbox(im.dataset.full);
-			if (!al) return;
-			w.state.album = al.dataset.album === 'back' ? null : +al.dataset.album;
-			refresh(w);
-		},
-	},
-	friends: {
-		icon: 'contacts', label: 'Friends', title: () => 'Contacts — Friends', w: 760, h: 520, state: () => ({ cat: 'all' }),
-		render: w => {
-			const cats = [...new Set(FRIENDS.map(f => f.category))];
-			const list = shuffle(FRIENDS.filter(f => w.state.cat === 'all' || f.category === w.state.cat)); // 每次打开 / 切换筛选都重新随机
-			const chip = (id, label, n) => `<button data-cat="${esc(id)}" class="${w.state.cat === id ? 'on' : ''}">${esc(label)}<small>(${n})</small></button>`;
-			const avatar = f => `<img src="${esc(f.avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML='<span class=&quot;ini&quot;>${esc(f.name.charAt(0))}</span>'" />`;
-			return `<div class="chips">${chip('all', 'All', FRIENDS.length)}${cats.map(c => chip(c, c, FRIENDS.filter(f => f.category === c).length)).join('')}</div>
-				<div class="contacts">${list.map(f => `<a class="ct" href="${esc(f.url)}" target="_blank" rel="noopener">${avatar(f)}<div><div class="nm">${esc(f.name)}</div><div class="og">${esc(f.org || f.category)}</div></div></a>`).join('')}</div>
-				<div class="foot"><a href="/friends" target="_blank">Exchange links on the friends page ↗</a></div>`;
-		},
-		click: (w, e) => { const c = e.target.closest('[data-cat]'); if (c) { w.state.cat = c.dataset.cat; refresh(w); } },
-	},
-	news: {
-		icon: 'news', label: 'News', title: () => 'News — Calendar', w: 580, h: 480,
-		render: () => {
-			let year = '', out = '';
-			NEWS.forEach(([d, c, text]) => {
-				const y = d.slice(0, 4);
-				if (y !== year) { year = y; out += `<h4>${y}</h4>`; }
-				const md = new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-				out += `<div class="ev"><div class="d">${md}<small>${newsMeta(c)[0]}</small></div><div class="bar" style="background:${newsMeta(c)[1]}"></div><div class="tx">${text}</div></div>`;
-			});
-			return `<div class="agenda">${out}</div>`;
-		},
-	},
-	code: {
-		icon: 'code', label: 'Junyao Code', title: () => 'Junyao Code — ~/junyao', w: 720, h: 520,
-		render: () => `<div class="cc"><div class="cc-scroll">
-			<div class="cc-welcome">${CLAWD}<div>
-				<div class="ttl"><span>✻</span> Welcome to <b>Junyao Code</b>!</div>
-				<div class="dim">/help for help · scripted replies, no real AI inside</div>
-				<div class="dim">cwd: /home/junyao</div>
-			</div></div>
-			<div class="cc-tips dim">Tips for getting started:<ol>
-				<li>Ask what I am working on, or about a specific paper</li>
-				<li>Say "open photos" / "open papers" to launch apps</li>
-				<li>/whoami introduces me · /clear wipes the conversation</li>
-					<li>Somewhere a <code>flag{…}</code> is hidden — find it, then type it here 🔎</li></ol></div>
-			<div class="cc-log"></div></div>
-			<div class="cc-box"><span>&gt;</span><input autocomplete="off" spellcheck="false" placeholder='Try "what are you working on?"' /></div>
-			<div class="cc-foot"><span>? for shortcuts</span><div class="cc-chips">${['/whoami', 'What are you working on?', 'Show me your papers', 'Any recent news?', 'How can I contact you?'].map(s => `<button>${s}</button>`).join('')}</div></div></div>`,
-		mount: w => ccMount(w),
-	},
-	guestbook: {
-		icon: 'guestbook', label: 'Guestbook', title: () => 'Guestbook — Leave a message', w: 720, h: 600,
-		render: () => `<div class="gb"><h3>💬 Leave a message</h3><p class="dim">Same message board as the classic homepage — say hi, ask a question, or suggest a collaboration.</p>${D.twikoo ? '<div id="gb-twikoo">Loading messages…</div>' : '<p class="dim">Comments are not enabled.</p>'}</div>`,
-		mount: () => mountTwikoo(),
-	},
-	browser: {
-		icon: 'browser', label: 'Web Browser', title: w => (w && w.state.title) || 'Web Browser', w: 1000, h: 660, state: () => ({ url: nextBrowserUrl, title: '', hist: [nextBrowserUrl], idx: 0 }),
-		render: w => `<div class="br"><div class="br-bar"><button data-b="back" title="Back">‹</button><button data-b="fwd" title="Forward">›</button><button data-b="reload" title="Reload">⟳</button><div class="br-url"></div><a class="ext" href="${esc(w.state.url)}" target="_blank" rel="noopener" title="Open this page on the original site in a new tab">Open original site ↗</a></div><iframe src="${esc(w.state.url)}" title="page"></iframe></div>`,
-		mount: w => browserMount(w),
-	},
-	trash: {
-		icon: 'trash', label: 'Trash', title: () => 'Trash', w: 440, h: 260,
-		render: () => `<div class="grid"><div class="fi">${icon('pdf')}<span>rejected_v17_final_FINAL.pdf</span></div></div><p class="pad dim" style="margin:0">Reviewer 2 says this folder is empty.</p>`,
-	},
-	game: {
-		icon: 'game', label: 'Catnap', title: () => 'Catnap', w: 400, h: 660,
-		render: () => `<div class="cat"><div class="cat-head"><span class="cat-title">🐱 roll the kitty home</span><button class="cat-new">Restart</button></div><div class="cat-stage"><canvas class="cat-cv"></canvas></div><div class="cat-msg"></div><div class="cat-pad"><button data-d="U" aria-label="up">↑</button><div class="cat-row"><button data-d="L" aria-label="left">←</button><button data-d="D" aria-label="down">↓</button><button data-d="R" aria-label="right">→</button></div></div><div class="cat-hint">Roll the kitty from the blue bed to lie down in the pink one — mind the edges &amp; holes!</div></div>`,
-		mount: w => gameMount(w),
-	},
-};
-const DOCK = ['files', 'about', 'gallery', 'news', 'code'];
-
-/* ── files app ── */
-function locName(loc) {
-	if (loc === 'home') return 'Home';
-	if (loc === 'papers') return 'Publications';
-	if (loc === 'blog') return 'Blog';
-	return loc;
-}
-function renderFiles(w) {
-	const loc = w.state.loc;
-	const crumbs = loc === 'home' ? ['home'] : ['home', loc];
-	const side = [['home', 'home', 'Home'], ['papers', 'papers', 'Publications'], ['blog', 'blog', 'Blog'], ['photos', 'photosFolder', 'Photos'], ['trash', 'trash', 'Trash']]
-		.map(([k, ic, n]) => `<div class="pl ${loc === k || false ? 'on' : ''}" data-go="${k}">${icon(ic)}<span>${n}</span></div>`).join('');
-	let body = '', foot = '';
-	if (loc === 'home') {
-		body = `<div class="grid">
-			<div class="fi" data-go="papers">${icon('papers')}<span>Publications</span></div>
-			<div class="fi" data-go="blog">${icon('blog')}<span>Blog</span></div>
-			<div class="fi" data-go="photos">${icon('photosFolder')}<span>Photos</span></div>
-			<div class="fi" data-open="about">${icon('md')}<span>README.md</span></div>
-			<div class="fi" data-open="news">${icon('doc')}<span>news.ics</span></div>
-		</div>`;
-		foot = '5 items';
-	} else if (loc === 'papers') {
-		const opts = [['all', 'All'], ['first', 'First author'], ['co-first', 'Co-first author'], ['other', 'Others']];
-		const chips = opts.map(([id, l]) => `<button data-pf="${id}" class="${w.state.pf === id ? 'on' : ''}">${l}<small>(${id === 'all' ? PAPERS.length : PAPERS.filter(p => p.filter === id).length})</small></button>`).join('');
-		const rows = PAPERS.map((p, i) => [p, i]).filter(([p]) => w.state.pf === 'all' || p.filter === w.state.pf)
-			.map(([p, i]) => `<div class="row" data-paper="${i}">${icon('pdf')}<div><div class="nm">${p.title}</div><div class="sub">${p.role}${p.year ? ' · ' + p.year : ''}</div></div><span class="vn">${p.venue}</span></div>`).join('');
-		body = `<div class="chips">${chips}</div><div class="rows">${rows || '<p class="dim pad">No papers in this category.</p>'}</div>`;
-		foot = 'Note: # = Equal Contribution, * = Corresponding Author.';
-	} else if (loc === 'blog') {
-		const chips = [['all', 'All', POSTS.length], ...POST_CATS.map(c => [c, c, POSTS.filter(p => p.category === c).length])]
-			.map(([id, l, n]) => `<button data-bf="${esc(id)}" class="${w.state.bf === id ? 'on' : ''}">${esc(l)}<small>(${n})</small></button>`).join('');
-		const rows = POSTS.filter(p => w.state.bf === 'all' || p.category === w.state.bf)
-			.map(p => `<a class="row post" href="/blog/${p.id}/">${icon('md')}<div><div class="nm">${esc(p.title)}</div><div class="sub">${esc(p.category)}</div></div><span class="dt">${p.date}</span></a>`).join('');
-		body = `<div class="chips">${chips}</div><div class="rows">${rows}</div>`;
-		foot = '<a href="/blog" target="_blank">Open the full blog ↗</a>';
-	}
-	return `<div class="files"><aside>${side}</aside><main><div class="crumb">${crumbs.map(c => `<span class="c" data-go="${c}">${locName(c)}</span>`).join('<span>›</span>')}</div>${body}<div class="foot">${foot}</div></main></div>`;
-}
-function filesClick(w, e) {
-	const go = e.target.closest('[data-go]'), op = e.target.closest('[data-open]'), pp = e.target.closest('[data-paper]'), pf = e.target.closest('[data-pf]'), bf = e.target.closest('[data-bf]');
-	if (pf) { w.state.pf = pf.dataset.pf; return refresh(w); }
-	if (bf) { w.state.bf = bf.dataset.bf; return refresh(w); }
-	if (pp) return openPaper(+pp.dataset.paper);
-	if (op) return openWin(op.dataset.open);
-	if (!go) return;
-	const k = go.dataset.go;
-	if (k === 'photos') return openWin('gallery');
-	if (k === 'trash') return openWin('trash');
-	w.state.loc = k; refresh(w);
-}
-function openFiles(loc) { const w = openWin('files'); w.state.loc = loc; refresh(w); }
-
-function openPaper(i) {
-	const p = PAPERS[i];
-	openWin('paper' + i, {
-		icon: 'pdf', label: p.short, title: () => `${p.short}.pdf — Document Viewer`, w: 640, h: 560,
-		render: () => `<div class="doc"><div class="page"><span class="chip">${p.venue}</span> <span class="dim">${p.role}</span><h2>${p.title}</h2><div class="authors">${p.authors.map(a => (a.self ? `<b>${a.name}</b>` : a.name) + (a.eq ? '#' : '') + (a.corr ? '*' : '')).join(', ')}</div>${p.demo ? `<img src="${p.demo}" alt="" />` : ''}<p>${p.tldr}</p><div class="btns">${p.links.map(([l, h]) => `<a href="${h}" target="_blank">${l}</a>`).join('')}</div></div></div>`,
-	});
-}
-function lightbox(s) { const lb = document.getElementById('lightbox'); lb.querySelector('img').src = s; lb.style.display = 'flex'; }
-document.getElementById('lightbox').onclick = e => (e.currentTarget.style.display = 'none');
-
-/* ═══════════ guestbook：Twikoo，与经典主页共用 path "/" 的评论 ═══════════ */
-let twikooLoading;
-function mountTwikoo() {
-	const cfg = D.twikoo;
-	if (!cfg) return;
-	const init = () => {
-		if (!document.getElementById('gb-twikoo')) return;
-		const opt = { envId: cfg.envId, el: '#gb-twikoo', path: '/' };
-		if (cfg.region) opt.region = cfg.region;
-		if (cfg.lang) opt.lang = cfg.lang;
-		window.twikoo.init(opt);
-	};
-	if (window.twikoo) return init();
-	twikooLoading = twikooLoading || new Promise((resolve, reject) => {
-		const sc = document.createElement('script');
-		sc.src = cfg.cdn; sc.async = true; sc.onload = resolve; sc.onerror = reject;
-		document.head.appendChild(sc);
-	});
-	twikooLoading.then(init, () => {
-		twikooLoading = null;
-		const m = document.getElementById('gb-twikoo');
-		if (m) m.textContent = 'Failed to load messages. Please check your network and try again.';
-	});
-}
-
-/* ═══════════ web browser + link routing ═══════════ */
-// 站内页面（博客、论文 PDF、相册页…）在桌面里的浏览器窗口打开；站外链接一律新标签页打开，
-// 这样访客不会离开桌面、也不用重新登录。
-let nextBrowserUrl = '/blog';
-function openBrowser(url) {
-	nextBrowserUrl = url;
-	const existed = !!wins.browser;
-	const w = openWin('browser');
-	if (existed) browserGo(w, url, true);
-}
-// 窗口自己维护前进 / 后退记录，换页用 location.replace：不写入浏览器的总历史，
-// 所以窗口里的「‹ ›」只在窗口内翻页，永远不会把整个桌面页面带走。
-function browserGo(w, url, push) {
-	const st = w.state;
-	if (push) { st.hist = st.hist.slice(0, st.idx + 1); st.hist.push(url); st.idx = st.hist.length - 1; }
-	const fr = w.el.querySelector('iframe');
-	try { fr.contentWindow.location.replace(url); } catch (e) { fr.src = url; }
-	w.el.querySelector('.ext').href = url;
-	syncNav(w);
-}
-function syncNav(w) {
-	const bar = w.el.querySelector('.br-bar');
-	bar.querySelector('[data-b="back"]').disabled = w.state.idx <= 0;
-	bar.querySelector('[data-b="fwd"]').disabled = w.state.idx >= w.state.hist.length - 1;
-}
-function browserMount(w) {
-	const fr = w.el.querySelector('iframe'), bar = w.el.querySelector('.br-url');
-	const cur = () => { try { return fr.contentWindow.location; } catch (e) { return null; } };
-	syncNav(w);
-	fr.addEventListener('load', () => {
-		const loc = cur();
-		if (loc) {
-			const url = loc.pathname + loc.search + loc.hash;
-			w.state.hist[w.state.idx] = url; // 重定向等情况：就地更新当前记录
-			w.el.querySelector('.ext').href = url;
-			bar.innerHTML = `${esc(location.host)}<b>${esc(decodeURIComponent(url))}</b>`;
-		}
-		let t = '';
-		try { t = fr.contentDocument.title; } catch (e) {}
-		w.state.title = t || 'Web Browser';
-		w.el.querySelector('.t').textContent = w.state.title;
-		try { fr.contentDocument.addEventListener('click', e => routeLink(e, true), true); } catch (e) {}
-	});
-	w.el.querySelector('.br-bar').addEventListener('click', e => {
-		const b = e.target.closest('[data-b]'); if (!b || b.disabled) return;
-		const st = w.state;
-		if (b.dataset.b === 'back') { st.idx--; browserGo(w, st.hist[st.idx], false); }
-		if (b.dataset.b === 'fwd') { st.idx++; browserGo(w, st.hist[st.idx], false); }
-		if (b.dataset.b === 'reload') try { fr.contentWindow.location.reload(); } catch (err) {}
-	});
-}
-function routeLink(e, fromFrame) {
-	const a = e.target.closest && e.target.closest('a[href]');
-	if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
-	if (!/^https?:$/.test(a.protocol)) return; // mailto: 等保持默认
-	const newTab = () => { a.target = '_blank'; a.rel = 'noopener'; }; // 让浏览器自己新开标签页
-	if (a.origin !== location.origin) return newTab(); // 站外链接
-	if (a.target === '_blank') return; // 明确要求新标签页的站内链接（如 Open original site）
-	const path = a.pathname.replace(/\/$/, '');
-	if (path === '' && fromFrame) { e.preventDefault(); wins.browser && wins.browser.el.querySelector('.x').click(); return; } // 经典页里的「Desktop」按钮：关掉浏览器窗口
-	if (path === '/classic' && !fromFrame) return newTab(); // 经典主页也开新标签页，桌面保持不动
-	if (a.getAttribute('href').startsWith('#')) return; // 页内锚点（目录等）保持默认
-	e.preventDefault();
-	const url = a.pathname + a.search + a.hash;
-	if (fromFrame) browserGo(wins.browser, url, true); // 窗口内的站内跳转，记入窗口自己的历史
-	else openBrowser(url);
-}
-document.addEventListener('click', e => routeLink(e, false), true);
-
-/* ═══════════ window manager ═══════════ */
-let z = 10, cascade = 0;
-const wins = {};
-const desktop = document.getElementById('desktop');
-function openWin(id, app) {
-	app = app || APPS[id];
-	closeMenus();
-	if (wins[id]) { wins[id].el.classList.remove('min'); focus(id); return wins[id]; }
-	const el = document.createElement('div');
-	el.className = 'win';
-	const dw = innerWidth, dh = innerHeight - 32;
-	const W = Math.min(app.w, dw - 24), H = Math.min(app.h, dh - 24);
-	el.style.width = W + 'px'; el.style.height = H + 'px';
-	el.style.left = Math.max(10, (dw - W) / 2 - 40 + (cascade % 5) * 32) + 'px';
-	el.style.top = Math.max(10, (dh - H) / 2 - 30 + (cascade % 5) * 26) + 'px';
-	cascade++;
-	const X = '<svg viewBox="0 0 10 10">';
-	el.innerHTML = `<div class="hb"><span class="t"></span><div class="ctl"><button class="mn" title="Minimize">${X}<path d="M1 5h8"/></svg></button><button class="mx" title="Maximize">${X}<rect x="1.5" y="1.5" width="7" height="7"/></svg></button><button class="x" title="Close">${X}<path d="M2 2l6 6M8 2l-6 6"/></svg></button></div></div><div class="content"></div>`;
-	desktop.appendChild(el);
-	const w = (wins[id] = { id, el, app, state: app.state ? app.state() : {} });
-	el.addEventListener('pointerdown', () => focus(id));
-	el.querySelector('.x').onclick = e => { e.stopPropagation(); el.remove(); delete wins[id]; updateAppName(); };
-	el.querySelector('.mn').onclick = e => { e.stopPropagation(); el.classList.add('min'); el.dataset.active = ''; updateAppName(); };
-	el.querySelector('.mx').onclick = () => el.classList.toggle('max');
-	el.querySelector('.hb').ondblclick = () => el.classList.toggle('max');
-	if (app.click) el.querySelector('.content').addEventListener('click', e => app.click(w, e));
-	drag(el, el.querySelector('.hb'));
-	refresh(w);
-	app.mount && app.mount(w);
-	focus(id);
-	return w;
-}
-function refresh(w) {
-	w.el.querySelector('.t').textContent = w.app.title(w);
-	w.el.querySelector('.content').innerHTML = w.app.render(w);
-}
-function focus(id) {
-	Object.values(wins).forEach(x => (x.el.dataset.active = ''));
-	wins[id].el.style.zIndex = ++z; wins[id].el.dataset.active = '1';
-	updateAppName();
-}
-function drag(el, handle) {
-	handle.addEventListener('pointerdown', e => {
-		if (e.target.closest('button') || el.classList.contains('max') || innerWidth <= 680) return;
-		const sx = e.clientX - el.offsetLeft, sy = e.clientY - el.offsetTop;
-		document.body.classList.add('dragging');
-		const move = ev => { el.style.left = ev.clientX - sx + 'px'; el.style.top = Math.max(0, ev.clientY - sy) + 'px'; };
-		const up = () => { document.body.classList.remove('dragging'); removeEventListener('pointermove', move); removeEventListener('pointerup', up); };
-		addEventListener('pointermove', move); addEventListener('pointerup', up);
-	});
-}
-// 顶栏左侧：显示当前聚焦窗口的应用名（GNOME 风格），不再是「活动」按钮
-function updateAppName() {
-	const a = Object.values(wins).find(x => x.el.dataset.active === '1' && !x.el.classList.contains('min'));
-	document.getElementById('appName').textContent = a ? a.app.label : 'Junyao Hu';
-}
-
-/* ═══════════ desktop icons / menu / clock ═══════════ */
-// 左侧：看内容（关于 / 论文 / 博客 / 相册 / 动态）；右侧：互动（留言 / 朋友 / 对话）；回收站在左下角
-const DESK_LEFT = [['home', 'home', 'Home'], ['md', 'about', 'README.md'], ['papers', 'papers', 'Publications'], ['blog', 'blog', 'Blog'], ['photos', 'gallery', 'Photos'], ['news', 'news', 'News']];
-const DESK_RIGHT = [['guestbook', 'guestbook', 'Guestbook'], ...(FRIENDS.length ? [['contacts', 'friends', 'Friends']] : []), ['code', 'code', 'Junyao Code']];
-const deskIcons = list => list.map(([ic, k, n]) => `<div class="di" data-k="${k}">${icon(ic)}<span>${n}</span></div>`).join('');
-document.getElementById('dicons').innerHTML =
-	`<div class="dcol left">${deskIcons(DESK_LEFT)}</div><div class="dcol right">${deskIcons(DESK_RIGHT)}</div><div class="dcol trash">${deskIcons([['trash', 'trash', 'Trash']])}</div>`;
-document.getElementById('dicons').addEventListener('click', e => {
-	const d = e.target.closest('.di'); if (!d) return;
-	const k = d.dataset.k;
-	if (k === 'home' || k === 'papers' || k === 'blog') openFiles(k); else openWin(k);
-});
-
-document.getElementById('sysmenu').addEventListener('click', closeMenus); // 菜单里只有经典主页链接，由浏览器新开标签页
-function closeMenus() { document.querySelectorAll('.menu').forEach(m => m.classList.remove('open')); document.getElementById('sysBtn').classList.remove('on'); }
-document.getElementById('sysBtn').onclick = e => { e.stopPropagation(); const m = document.getElementById('sysmenu'); const o = !m.classList.contains('open'); closeMenus(); m.classList.toggle('open', o); e.currentTarget.classList.toggle('on', o); };
-document.addEventListener('pointerdown', e => { if (!e.target.closest('.menu, #sysBtn')) closeMenus(); });
-addEventListener('keydown', e => { if (e.key === 'Escape') { closeMenus(); document.getElementById('lightbox').style.display = 'none'; } });
-
-const hm = () => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-const day = () => new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-function tick() {
-	document.getElementById('clock').textContent = `${day()}  ${hm()}`;
-}
-setInterval(tick, 10000);
-
-/* ═══════════ Junyao Code — Claude Code 风格的脚本化对话（不接真实 AI） ═══════════ */
-/* 隐藏彩蛋：输入正确 flag 才能 AES-256-GCM 解密。密文公开也不泄密，安全只依赖 flag。 */
-const DREAM_SALT = 'EvQc6AcZLUQ31pwgkeZInA==';
-const DREAM_IV = 'sMD5Sset7IBpbbFT';
-const DREAM_CT = 'CogwF14XFzkQ+R0+YUpzMp9zAsawJ9/MfmpfKfRMVoof1aGy1DPCp0rxo4ABC+WiAWGM5NtBWmPCFaWoO9H3xoIqGMeaqLiecznDz4YrgQypFWDrbRPVEMkKkcVcQpFpPEOhWhCGsR1MAkr4VjyMYVQxIBBPupgZBM3ORplXlcwqA8tNAHxCqu7t42JCqP129WaQwLmzbxZOSPxGjflSSJAOC8UueEemaVK9DQQXiIkTXQbCAPR1S8XEpKT+XwyS4P0ZFbqfbeR7QxKNuA1x1oeXchmRqqa5oR5cxjP98gMjFcoMbOXoKbbBCqeIBRQ3M00OGb65fSpicSN47XvnoIZsGepekuejOPAvZemw8JsIlBCFurz7hLk4Y/zoEjFlClq20GgE/8LSDZPev3FbAR3zetL1KCqo19pMeMx/CpepAhQxhgPbutlCvAonjHi48E27P+cb8tfa9e6WeM+SJzsP0VTGQAPIXfVWutyqcubbmcmY8jLJ5Q7niOfWAONwuR2mKTFtG4uO4/Yn0z8LeyAv/850UOrBX23hw17xsj87qboxi8/KEBNyWg4zb9eZdJA1K7hlNiNRbLSUhMkAYGMawRSxK3hDdbGz3RdxxDjThk/D1P/ykzXcyib+ydBIqIxXWgKv84HE3Mzd6Ahx4Rqq0ZZ4i1+wiDYnfsK4m2Ak4FCQb8wDB2XQT895VXMK4Gvkk4WGOEZQjl7tTczJrTlFt+3fV+JDM18voBEvRUAHA1SJxY6aFz/2kpoEYTJ/Pnxt+3LnuTchNjASqdfFvfUIWr2uFN0S4q906ZCnZ0OHgQGdPiL4BZiz/wVtz+o6J9YwqKQNfCrdBTiT/USYfppZ7COyLekZs//6SHf91FKTvmz+Kdv9cI0lsoVkZs5CKuNfANrD8NuYnxZk91VNvIAkYjhbpo1b14StnRps5fdKHRjCLHT85TQKg/DpCSX0nouQoyjYItvdhm5JsfnZQzJ9vZAyRu5cAttkqNxNaEAVBs4Z0pcO9FOEzn8qK9/gnttyF4bx/s2QjUM4F1sVcjJuYqhZ1z7je/LlZNE0s8RhXxI2WkyZT6gN4vfUwl9s+m3H9fwl7qICdsyrfLMkap2L4zahzZ7ft5l5w3s1TBN3fz4LD5J/Ua2JXOyXM40NaE5f5slEqzGw3mKSKUD07gD9rTL5NLD/nWbIgTW1O98+5sRZLW08JH0oxSTvy4l711ZcMiHox/BrzYTByGyiS8AvLnZ6JTUQN/h0mPMBU9dgPPg8jeYvuR7vr4RjPbI4fitlZwBY4Ar6pYXOrrz5wyh2IfwOOwCoGw==';
-async function dreamUnlock(flag) {
-	const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-	const enc = new TextEncoder();
-	const base = await crypto.subtle.importKey('raw', enc.encode(flag), 'PBKDF2', false, ['deriveKey']);
-	const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: b64(DREAM_SALT), iterations: 150000 }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
-	const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(DREAM_IV) }, key, b64(DREAM_CT));
-	return new TextDecoder().decode(pt); // flag 错 → 解密抛错
-}
-async function ccTryFlag(w, q, add, sc) {
-	const c = w.el, inp = c.querySelector('.cc-box input');
-	w.cc.busy = true; w.cc.skip = false; c.classList.add('busy');
-	const sp = add('<div class="cc-spin"><span class="s">✻</span> <span>Deriving key…</span> <span class="dim">(PBKDF2 · 150k)</span></div>');
-	const glyphs = ['·', '✢', '✳', '✶', '✻', '✽', '✻', '✶', '✳', '✢'];
-	let gi = 0; const spin = setInterval(() => (sp.querySelector('.s').textContent = glyphs[gi++ % glyphs.length]), 110);
-	add('<div class="cc-tool"><span class="dot">⏺</span> <b>Decrypt</b>(~/.secret/little-dream.enc)</div>');
-	await sleep(600);
-	try {
-		const egg = await dreamUnlock(q);
-		clearInterval(spin); sp.remove();
-		add('<div class="cc-out">  ⎿  AES-256-GCM · key ok</div>');
-		const m = add('<div class="cc-msg"><span class="dot">⏺</span><div class="body"></div></div>');
-		await stream(w, m.querySelector('.body'), egg, sc);
-	} catch (e) {
-		clearInterval(spin); sp.remove();
-		add('<div class="cc-out">  ⎿  <span style="color:#f87171">bad key — decryption failed</span></div>');
-		add('<div class="cc-msg"><span class="dot">⏺</span><div class="body">That flag doesn’t open the room. Keep looking 🔍</div></div>');
-	}
-	w.cc.busy = false; c.classList.remove('busy'); inp.focus();
-}
-/* ═══════════ Catnap — 隐藏 3D 翻滚方块（three.js），滚进猫窝才掉出一把「钥匙」 ═══════════ */
-async function gameMount(w) {
-	const root = w.el.querySelector('.cat');
-	const cv = root.querySelector('.cat-cv'), msg = root.querySelector('.cat-msg');
-	// 关卡：# 地板 · . 空洞 · SS 起点小窝 · GG 终点小窝（猫躺着出发、躺进另一个窝才算到家；滚出地板会掉下去重来）
-	const LAYOUT = ['SS####.', '#.##.##', '##...##', '###...#', '#######', '.####GG'];
-	const ROWS = LAYOUT.length, COLS = LAYOUT[0].length;
-	let START, GOAL;
-	for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-		const ch = LAYOUT[r][c], o = LAYOUT[r][c + 1] === ch ? 'H' : 'V';
-		if (ch === 'S' && !START) START = { r, c, o }; if (ch === 'G' && !GOAL) GOAL = { r, c, o };
-	}
-	const inBed = (B, r, c) => (r === B.r && c === B.c) || (B.o === 'H' ? r === B.r && c === B.c + 1 : r === B.r + 1 && c === B.c);
-	const floor = (r, c) => r >= 0 && r < ROWS && c >= 0 && c < COLS && LAYOUT[r][c] !== '.';
-	const occ = s => s.o === 'S' ? [[s.r, s.c]] : s.o === 'H' ? [[s.r, s.c], [s.r, s.c + 1]] : [[s.r, s.c], [s.r + 1, s.c]];
-	const valid = s => occ(s).every(([r, c]) => floor(r, c));
-	function moves(s) {
-		const { o, r, c } = s;
-		if (o === 'S') return { L: { r, c: c - 2, o: 'H' }, R: { r, c: c + 1, o: 'H' }, U: { r: r - 2, c, o: 'V' }, D: { r: r + 1, c, o: 'V' } };
-		if (o === 'H') return { L: { r, c: c - 1, o: 'S' }, R: { r, c: c + 2, o: 'S' }, U: { r: r - 1, c, o: 'H' }, D: { r: r + 1, c, o: 'H' } };
-		return { L: { r, c: c - 1, o: 'V' }, R: { r, c: c + 1, o: 'V' }, U: { r: r - 1, c, o: 'S' }, D: { r: r + 2, c, o: 'S' } };
-	}
-	function earnedKey() { const raw = atob('Ah4EBhYsODw+AVUGEQ0IOxYXUlkJDw=='), k = 'dream'; let o = ''; for (let i = 0; i < raw.length; i++) o += String.fromCharCode(raw.charCodeAt(i) ^ k.charCodeAt(i % k.length)); return o; }
-
-	let THREE, RBX;
-	try { THREE = await import('/vendor/three.module.js'); ({ RoundedBoxGeometry: RBX } = await import('/vendor/RoundedBoxGeometry.js')); }
-	catch (e) { msg.innerHTML = '<div class="cat-win">3D engine failed to load.</div>'; return; }
-	if (!w.el.isConnected) return;
-
-	const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
-	renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
-	const scene = new THREE.Scene();
-	const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
-	camera.position.set(0, 8.6, 10.2); camera.lookAt(0, -0.5, 0.25);
-	scene.add(new THREE.HemisphereLight(0xfff8ee, 0xeadfcd, 1.2));
-	const sun = new THREE.DirectionalLight(0xffffff, 1.1); sun.position.set(-3, 8, 6); scene.add(sun);
-
-	// ── 猫咪形象：圆角长条猫（一个 1×1×2 方块）· 两颊炸毛 · 尖耳粉内耳 · 尾巴圈住小爪 · 表情只有 > < ──
-	function makeCatKit(THREE, RBX) {
-		const ramp = new THREE.DataTexture(new Uint8Array([168, 168, 168, 255, 214, 214, 214, 255, 255, 255, 255, 255]), 3, 1, THREE.RGBAFormat);
-		ramp.magFilter = ramp.minFilter = THREE.NearestFilter; ramp.needsUpdate = true;
-		const toon = (color, extra) => new THREE.MeshToonMaterial({ color, gradientMap: ramp, ...(extra || {}) });
-		const INK = 0x6e4a3a;
-		const inkMat = new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide });
-		// 细粒度毛发：每个像素 = 一根毛的高度（Nearest 采样，不糊）
-		const strand = (() => { const N = 64, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), im = g.createImageData(N, N);
-			for (let i = 0; i < im.data.length; i += 4) { const v = Math.random() * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; }
-			g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.repeat.set(1.3, 2.6); return t; })();
-		// 软体：在「猫空间」里按重力压扁、底部鼓起、上半身微微弯（倒立/躺下都按真实重力方向算）
-		function soften(mat, U) {
-			mat.onBeforeCompile = sh => {
-				Object.assign(sh.uniforms, U);
-				sh.vertexShader = 'uniform mat4 uW2C; uniform mat4 uC2W; uniform vec3 uDown; uniform vec3 uSway; uniform float uExt; uniform float uSquash; uniform float uWiden;' + String.fromCharCode(10) +
-					sh.vertexShader.replace('#include <project_vertex>', `
-					vec4 wp = modelMatrix * vec4( transformed, 1.0 );
-					vec3 cp = ( uW2C * wp ).xyz;
-					float hgt = -dot( cp, uDown );
-					float h01 = clamp( ( hgt + uExt ) / ( 2.0 * uExt ), 0.0, 1.15 );
-					vec3 perp = cp + uDown * hgt;
-					cp += uDown * ( uSquash * ( hgt + uExt ) );
-					cp += perp * ( uWiden * ( 1.0 - min( h01, 1.0 ) ) );
-					cp += uSway * ( h01 * h01 );
-					wp = uC2W * vec4( cp, 1.0 );
-					vec4 mvPosition = viewMatrix * wp;
-					gl_Position = projectionMatrix * mvPosition;`);
-			};
-			mat.customProgramCacheKey = () => 'softcat';
-		}
-		return { ramp, toon, inkMat, build };
-
-		// 暹罗猫脸：深色面罩 + 圆圆的蓝绿大眼睛 + 粉鼻头 + 几根胡须；happy=true 时眼睛换成 > <
-		function faceTex(P, mode) { const happy = mode === 'happy', sleep = mode === 'sleep';
-			const S = 512, cc = document.createElement('canvas'); cc.width = cc.height = S; const g = cc.getContext('2d');
-			g.scale(2, 2); g.clearRect(0, 0, 256, 256);
-			g.save(); g.translate(128, 128); g.scale(1.35, 1);
-			const m = g.createRadialGradient(0, 0, 10, 0, 0, 92); m.addColorStop(0, P.mask); m.addColorStop(0.55, P.maskMid); m.addColorStop(1, 'rgba(0,0,0,0)');
-			g.fillStyle = m; g.beginPath(); g.arc(0, 0, 92, 0, Math.PI * 2); g.fill(); g.restore();
-			g.lineCap = 'round'; g.lineJoin = 'round';
-			for (const sx of [-1, 1]) {
-				const ex = 128 + sx * 52, ey = 116;
-				if (sleep) { // 睡着：弯弯的闭眼
-					g.strokeStyle = P.eye; g.lineWidth = 8;
-					g.beginPath(); g.arc(ex, ey - 10, 22, 0.18 * Math.PI, 0.82 * Math.PI); g.stroke();
-				} else if (happy) {
-					g.strokeStyle = P.eye; g.lineWidth = 9;
-					g.lineWidth = 11; g.beginPath(); g.moveTo(ex - sx * 16, ey - 17); g.lineTo(ex + sx * 12, ey); g.lineTo(ex - sx * 16, ey + 17); g.stroke();
-				} else {
-					g.fillStyle = P.eye; g.beginPath(); g.arc(ex, ey, 38, 0, Math.PI * 2); g.fill();
-					const ir = g.createRadialGradient(ex - 6, ey - 8, 5, ex, ey, 33); ir.addColorStop(0, P.irisHi); ir.addColorStop(1, P.iris);
-					g.fillStyle = ir; g.beginPath(); g.arc(ex, ey, 33, 0, Math.PI * 2); g.fill();
-					g.fillStyle = P.eye; g.beginPath(); g.arc(ex + 3, ey + 3, 13, 0, Math.PI * 2); g.fill();
-					g.fillStyle = '#ffffff'; g.beginPath(); g.arc(ex - 11, ey - 12, 9, 0, Math.PI * 2); g.fill();
-					g.beginPath(); g.arc(ex + 13, ey + 13, 3.6, 0, Math.PI * 2); g.fill();
-				}
-				// 胡须
-				g.strokeStyle = P.whisker; g.lineWidth = 2.2;
-				for (const [dy, tilt] of [[-6, -7], [2, 0], [10, 7]]) { g.beginPath(); g.moveTo(128 + sx * 84, 156 + dy); g.lineTo(128 + sx * 116, 156 + dy + tilt); g.stroke(); }
-			}
-			g.fillStyle = P.nose; g.beginPath(); g.moveTo(120, 143); g.quadraticCurveTo(128, 140, 136, 143); g.quadraticCurveTo(129, 154, 128, 154); g.quadraticCurveTo(127, 154, 120, 143); g.fill();
-			g.strokeStyle = P.eye; g.lineWidth = 2.4;
-			g.beginPath(); g.moveTo(128, 154); g.lineTo(128, 159); g.stroke();
-			g.beginPath(); g.arc(123, 159, 5, 0.15, Math.PI - 0.6); g.stroke(); g.beginPath(); g.arc(133, 159, 5, 0.6, Math.PI - 0.15); g.stroke();
-			const t = new THREE.CanvasTexture(cc); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
-		}
-
-		function build(P) {
-			const W = 0.9, H = 1.84, FACE_Y = 0.36, FUR = 0.05, LAYERS = 10;
-			const inkMat = new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide });
-			const geo = new RBX(W, H, W, 12, 0.36);
-			const pos = geo.attributes.position, nor = geo.attributes.normal, n = pos.count;
-			const col = new Float32Array(n * 3), uv = new Float32Array(n * 2), ink = new Float32Array(n * 3), furCol = new Float32Array(n * 4), base = new Float32Array(n * 3);
-			const cB = new THREE.Color(P.base), cL = new THREE.Color(P.belly), tmp = new THREE.Color();
-			const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-			for (let i = 0; i < n; i++) {
-				const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), nx = nor.getX(i), ny = nor.getY(i), nz = nor.getZ(i);
-				// 毛茸茸：绝对值 gyroid → 一簇簇圆鼓鼓的毛团轮廓（脸和脚底保持平整）
-				const k = 10;
-				let g = Math.abs(Math.sin(k * x + 1) * Math.cos(k * y) + Math.sin(k * y + 2) * Math.cos(k * z) + Math.sin(k * z) * Math.cos(k * x + 3)) / 1.5;
-				const faceZone = sm(0.15, 0.6, nz) * (1 - sm(0.3, 0.55, Math.abs(y - FACE_Y + 0.05)));
-				const amp = 0.028 * (1 - faceZone) * (1 - sm(-0.55, -0.85, ny));
-				const d = amp * g;
-				pos.setXYZ(i, x + nx * d, y + ny * d, z + nz * d);
-				base[i * 3] = x + nx * d; base[i * 3 + 1] = y + ny * d; base[i * 3 + 2] = z + nz * d;
-				furCol[i * 4 + 3] = (1 - sm(0.05, 0.35, faceZone)) * (1 - sm(-0.5, -0.8, ny));
-				ink[i * 3] = x + nx * (d + 0.03); ink[i * 3 + 1] = y + ny * (d + 0.03); ink[i * 3 + 2] = z + nz * (d + 0.03);
-				// 奶油色肚皮 + 嘴巴周围
-				const belly = sm(0.3, 0.8, nz) * sm(-0.3, -0.6, y) * (1 - sm(0.22, 0.4, Math.abs(x)));
-				const muzzle = sm(0.4, 0.9, nz) * (1 - sm(0.12, 0.24, Math.hypot(x * 0.8, y - (FACE_Y - 0.12))));
-				tmp.copy(cB).lerp(cL, Math.max(belly, muzzle * 0.6));
-				// 暹罗重点色：小脚和屁股那一圈是深一点的奶茶棕
-				if (P.point) tmp.lerp(new THREE.Color(P.point), 0.75 * sm(-0.55, -0.9, y));
-				// 头顶三道虎斑
-				if (P.stripe && y > H / 2 - 0.42 && ny > -0.1 && nz > -0.4) {
-					const bx = Math.abs(x); const st = (1 - sm(0.025, 0.05, bx)) + (1 - sm(0.025, 0.05, Math.abs(bx - 0.17)));
-					tmp.lerp(new THREE.Color(P.stripe), Math.min(1, st) * sm(H / 2 - 0.42, H / 2 - 0.2, y));
-				}
-				col[i * 3] = furCol[i * 4] = tmp.r; col[i * 3 + 1] = furCol[i * 4 + 1] = tmp.g; col[i * 3 + 2] = furCol[i * 4 + 2] = tmp.b;
-				const onFace = nz > 0.2;
-				uv[i * 2] = onFace ? x / W + 0.5 : -1; uv[i * 2 + 1] = onFace ? (y - FACE_Y) / W + 0.5 : -1;
-			}
-			geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-			const inkGeo = geo.clone(); inkGeo.setAttribute('position', new THREE.BufferAttribute(ink, 3));
-			const faceGeo = geo.clone(); faceGeo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-
-			const cat = new THREE.Group();
-			cat.add(new THREE.Mesh(geo, toon(0xffffff, { vertexColors: true })));
-			cat.add(new THREE.Mesh(inkGeo, inkMat));
-			const faces = { open: faceTex(P, 'open'), happy: faceTex(P, 'happy'), sleep: faceTex(P, 'sleep') }, ft = faces.open;
-			const face = new THREE.Mesh(faceGeo, new THREE.MeshBasicMaterial({ map: ft, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
-			face.renderOrder = 2; cat.add(face);
-			cat.userData.setFace = mode => { face.material.map = faces[mode] || ft; };
-			// 绒毛壳：颜色跟身体一模一样，正面看不出，轮廓边缘一根根细毛；脸部 alpha=0 不长毛
-			for (let L = 1; L <= LAYERS; L++) {
-				const t = L / LAYERS, fp = new Float32Array(n * 3);
-				for (let i = 0; i < n; i++) { const o = t * FUR; fp[i * 3] = base[i * 3] + nor.getX(i) * o; fp[i * 3 + 1] = base[i * 3 + 1] + nor.getY(i) * o; fp[i * 3 + 2] = base[i * 3 + 2] + nor.getZ(i) * o; }
-				const sg = new THREE.BufferGeometry(); sg.setIndex(geo.index); sg.setAttribute('position', new THREE.BufferAttribute(fp, 3)); sg.setAttribute('normal', nor); sg.setAttribute('uv', geo.attributes.uv);
-				sg.setAttribute('color', new THREE.BufferAttribute(furCol, 4));
-				const shade = 0.97 + 0.05 * t;
-				const sm2 = toon(new THREE.Color(shade, shade, shade), { vertexColors: true, alphaMap: strand, alphaTest: 0.12 + 0.82 * t });
-				cat.add(new THREE.Mesh(sg, sm2));
-			}
-
-			// 耳朵：扁三角 + 粉色内耳
-			const earG = new THREE.ConeGeometry(0.2, 0.34, 4, 1); earG.rotateY(Math.PI / 4); earG.scale(1, 1, 0.55);
-			const innerG = new THREE.ConeGeometry(0.11, 0.2, 4, 1); innerG.rotateY(Math.PI / 4); innerG.scale(1, 1, 0.3);
-			for (const sx of [-1, 1]) {
-				const ear = new THREE.Group(); ear.position.set(sx * 0.27, H / 2 + 0.06, 0.02); ear.rotation.z = sx * -0.3;
-				ear.add(new THREE.Mesh(earG, toon(P.point || P.base)));
-				const eo = new THREE.Mesh(earG, inkMat); eo.scale.set(1.2, 1.12, 1.35); eo.position.y = 0.005; ear.add(eo);
-				const inn = new THREE.Mesh(innerG, toon(P.inner)); inn.position.set(0, -0.03, 0.07); ear.add(inn);
-				cat.add(ear);
-			}
-			// 毛茸茸的炸毛小簇：两颊 + 头顶
-			const tuftG = new THREE.ConeGeometry(0.11, 0.26, 6, 1); tuftG.translate(0, 0.1, 0);
-			const tuft = (x, y, z, rz, rx, s) => {
-				const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.set(rx || 0, 0, rz); g.scale.setScalar(s || 1);
-				g.add(new THREE.Mesh(tuftG, toon(P.base))); const o = new THREE.Mesh(tuftG, inkMat); o.scale.set(1.45, 1.12, 1.45); o.position.y = -0.012; g.add(o); cat.add(g);
-			};
-			// 尾巴：绕到身前圈住小爪子
-			const curve = new THREE.CatmullRomCurve3([
-				new THREE.Vector3(-0.12, -0.72, -0.47), new THREE.Vector3(0.24, -0.8, -0.44), new THREE.Vector3(0.43, -0.82, -0.12),
-				new THREE.Vector3(0.42, -0.83, 0.24), new THREE.Vector3(0.22, -0.84, 0.5)]);
-			const tailG = new THREE.TubeGeometry(curve, 32, 0.085, 10, false);
-			cat.add(new THREE.Mesh(tailG, toon(P.point || P.base)));
-			cat.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 32, 0.112, 10, false), inkMat));
-			const tip = new THREE.Mesh(new THREE.SphereGeometry(0.095, 12, 10), toon(P.point || P.belly)); tip.position.copy(curve.getPoint(1)); cat.add(tip);
-			const tipO = new THREE.Mesh(new THREE.SphereGeometry(0.122, 12, 10), inkMat); tipO.position.copy(tip.position); cat.add(tipO);
-			// 两只小前爪
-			const pawG = new THREE.SphereGeometry(0.1, 14, 10); pawG.scale(1.25, 0.8, 1.2);
-			for (const sx of [-1, 1]) {
-				const p = new THREE.Mesh(pawG, toon(P.paw || P.belly)); p.position.set(sx * 0.17, -0.86, 0.42); cat.add(p);
-				const po = new THREE.Mesh(pawG, inkMat); po.scale.setScalar(1.28); p.add(po);
-			}
-			const U = { uW2C: { value: new THREE.Matrix4() }, uC2W: { value: new THREE.Matrix4() }, uDown: { value: new THREE.Vector3(0, -1, 0) }, uSway: { value: new THREE.Vector3() }, uExt: { value: 0.92 }, uSquash: { value: 0.03 }, uWiden: { value: 0.07 } };
-			const seen = new Set(); cat.traverse(o => { if (o.material && !seen.has(o.material)) { seen.add(o.material); soften(o.material, U); } });
-			const wd = new THREE.Vector3(), wx = new THREE.Vector3();
-			cat.userData.soft = (tt, amt = 1) => {
-				cat.updateWorldMatrix(true, false);
-				U.uC2W.value.copy(cat.matrixWorld); U.uW2C.value.copy(cat.matrixWorld).invert();
-				wd.set(0, -1, 0).transformDirection(U.uW2C.value); U.uDown.value.copy(wd);
-				const up = Math.abs(wd.y); // 1 = 竖着（站立或倒立），0 = 躺着
-				U.uExt.value = 0.45 + 0.47 * up;
-				U.uSquash.value = (0.025 + 0.02 * up) * amt; U.uWiden.value = (0.05 + 0.08 * up) * amt;
-				wx.set(1, 0, 0).transformDirection(U.uW2C.value); wx.addScaledVector(wd, -wx.dot(wd));
-				if (wx.lengthSq() < 0.1) { wx.set(0, 0, 1).transformDirection(U.uW2C.value); wx.addScaledVector(wd, -wx.dot(wd)); }
-				wx.normalize().multiplyScalar((up * (0.12 + 0.05 * Math.sin(tt * 1.5)) + 0.015 * Math.sin(tt * 1.5)) * amt);
-				U.uSway.value.copy(wx);
-			};
-			return cat;
-		}
-	}
-	const kit = makeCatKit(THREE, RBX), toon = kit.toon;
-	// 暹罗奶茶猫：奶油身体 + 深棕重点色（耳朵/脸罩/小脚/尾巴）+ 蓝绿圆眼
-	const CAT = { base: 0xf1dfc6, belly: 0xfbf3e6, point: 0x8a644c, paw: 0x9c7458, inner: 0xf3b2ae, eye: '#3b2a22', iris: '#6fbfba', irisHi: '#b9ece6', nose: '#ee9aa2', whisker: 'rgba(80,58,46,0.7)', mask: 'rgba(122,88,66,0.92)', maskMid: 'rgba(150,112,86,0.55)' };
-
-	// ── 漂浮小草岛：每格 = 泥土底 + 青草层 + 奶油软垫（棋盘两色）；空洞就是真的空 ──
-	const X0 = -(COLS - 1) / 2, Z0 = -(ROWS - 1) / 2, cx = c => c + X0, cz = r => r + Z0;
-	const dirtGeo = new RBX(1.0, 0.42, 1.0, 3, 0.12), grassGeo = new RBX(1.0, 0.16, 1.0, 3, 0.07), padGeo = new RBX(0.84, 0.12, 0.84, 3, 0.06);
-	const dirtMat = toon(0xe9cda6), grassMat = toon(0xa9d08b), padA = toon(0xfffbf2), padB = toon(0xfbeedb);
-	function islet(x, z, y) {
-		const d = new THREE.Mesh(dirtGeo, dirtMat); d.position.set(x, y - 0.36, z); scene.add(d);
-		const g = new THREE.Mesh(grassGeo, grassMat); g.position.set(x, y - 0.12, z); scene.add(g);
-	}
-	for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-		if (!floor(r, c)) continue;
-		islet(cx(c), cz(r), 0);
-		if (inBed(START, r, c) || inBed(GOAL, r, c)) continue;
-		const m = new THREE.Mesh(padGeo, (r + c) % 2 ? padB : padA); m.position.set(cx(c), -0.06, cz(r)); scene.add(m);
-	}
-	// 两个长条小猫窝：起点蓝色、终点粉色（奶油软垫 + 一圈圆鼓鼓的边）
-	// 猫窝：胖嘟嘟的跑道形软边（带小圆点）+ 底座 + 奶油软垫，统一描边
-	const bedInk = new THREE.MeshBasicMaterial({ color: 0x6e4a3a, side: THREE.BackSide });
-	function dotTex(bg, dot) {
-		const c = document.createElement('canvas'); c.width = 64; c.height = 32; const g = c.getContext('2d');
-		g.fillStyle = bg; g.fillRect(0, 0, 64, 32); g.fillStyle = dot;
-		for (const [x, y] of [[16, 9], [48, 24]]) { g.beginPath(); g.arc(x, y, 4.2, 0, Math.PI * 2); g.fill(); }
-		const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(16, 2); return t;
-	}
-	function bed(B, rimCol, baseCol) {
-		const g = new THREE.Group(), H = B.o === 'H';
-		g.position.set(cx(B.c) + (H ? 0.5 : 0), 0, cz(B.r) + (H ? 0 : 0.5)); if (!H) g.rotation.y = Math.PI / 2;
-		const baseG = new RBX(2.0, 0.2, 1.02, 4, 0.1);
-		const base = new THREE.Mesh(baseG, toon(baseCol)); base.position.y = -0.05; g.add(base);
-		const bo = new THREE.Mesh(baseG, bedInk); bo.scale.set(1.02, 1.12, 1.04); bo.position.y = -0.05; g.add(bo);
-		const cu = new THREE.Mesh(new RBX(1.7, 0.12, 0.72, 4, 0.06), toon(0xfff6ea)); cu.position.y = 0.06; g.add(cu);
-		// 跑道形（两头半圆）
-		const L = 0.5, R = 0.45, pts = [];
-		for (let i = 0; i < 64; i++) {
-			const u = i / 64 * 4; let x, z;
-			if (u < 1) { x = -L + 2 * L * u; z = R; } else if (u < 2) { const a = (u - 1) * Math.PI; x = L + Math.sin(a) * R; z = Math.cos(a) * R; }
-			else if (u < 3) { x = L - 2 * L * (u - 2); z = -R; } else { const a = (u - 3) * Math.PI; x = -L - Math.sin(a) * R; z = -Math.cos(a) * R; }
-			pts.push(new THREE.Vector3(x, 0.14, z));
-		}
-		const path = new THREE.CatmullRomCurve3(pts, true, 'centripetal');
-		const rimMat = new THREE.MeshToonMaterial({ color: 0xffffff, map: dotTex(rimCol, 'rgba(255,255,255,0.85)'), gradientMap: kit.ramp });
-		g.add(new THREE.Mesh(new THREE.TubeGeometry(path, 128, 0.15, 14, true), rimMat));
-		g.add(new THREE.Mesh(new THREE.TubeGeometry(path, 128, 0.175, 14, true), bedInk));
-		scene.add(g); return g;
-	}
-	bed(START, '#a9cbef', 0x8fb3dc); bed(GOAL, '#f5a9b0', 0xe68f99);
-	// 绿植 + 小花：放在旁边两座更低的小浮岛上（一看就不是路）
-	const leafGeo = new THREE.SphereGeometry(0.17, 8, 6), leafMats = [toon(0x8fc46f), toon(0x7db85e), toon(0xa9d68c)];
-	function bush(bx, bz, by, n) {
-		for (let i = 0; i < n; i++) {
-			const lf = new THREE.Mesh(leafGeo, leafMats[i % 3]); const a = i / n * 6.28;
-			lf.position.set(bx + Math.cos(a) * 0.16, by + 0.08 + (i % 2) * 0.1, bz + Math.sin(a) * 0.16);
-			lf.scale.set(1.1, 0.8, 1.1); scene.add(lf);
-		}
-	}
-	function flower(fx, fz, fy, colr) {
-		const pm = toon(colr); for (let a = 0; a < 5; a++) { const p = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 6), pm); p.position.set(fx + Math.cos(a / 5 * 6.28) * 0.08, fy, fz + Math.sin(a / 5 * 6.28) * 0.08); scene.add(p); }
-		const core = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), toon(0xf6d879)); core.position.set(fx, fy + 0.02, fz); scene.add(core);
-	}
-	for (const [ix, iz, k] of [[cx(COLS - 1) + 1.25, cz(0) + 0.3, 0], [cx(0) - 1.6, cz(ROWS - 1) - 0.9, 1]]) {
-		islet(ix, iz, -0.55); bush(ix + (k ? 0.12 : -0.12), iz - 0.1, -0.55, 5); flower(ix + (k ? -0.22 : 0.24), iz + 0.22, -0.48, k ? 0xf4c7df : 0xc9d8f7);
-	}
-	// 脚下软云
-	const cloudMat = new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: kit.ramp, transparent: true, opacity: 0.9 });
-	const clouds = [];
-	for (const [x, y, z, s] of [[-3.6, -1.3, 1.6, 1], [3.4, -1.6, -0.6, 0.8], [0.6, -2.1, 3.0, 0.9]]) {
-		const cl = new THREE.Group(); cl.position.set(x, y, z); cl.scale.setScalar(s);
-		for (const [dx, dy, r] of [[0, 0, 0.42], [0.45, -0.08, 0.32], [-0.45, -0.1, 0.3], [0.2, 0.18, 0.3]]) { const b = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), cloudMat); b.position.set(dx, dy, 0); b.scale.z = 0.7; cl.add(b); }
-		scene.add(cl); clouds.push(cl);
-	}
-	const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.5, 28), new THREE.MeshBasicMaterial({ color: 0x8a6a50, transparent: true, opacity: 0.16, depthWrite: false }));
-	shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.005; scene.add(shadow);
-
-	const block = new THREE.Group(), body = kit.build(CAT); block.add(body); scene.add(block);
-	// 睡觉特效：头顶「zzZ」小气泡 + 鼻涕泡一鼓一缩
-	const zzz = (() => {
-		const c = document.createElement('canvas'); c.width = 256; c.height = 176; const g = c.getContext('2d');
-		g.fillStyle = '#fffdf8'; g.strokeStyle = '#6e4a3a'; g.lineWidth = 6;
-		g.beginPath(); g.roundRect(40, 8, 206, 112, 52); g.fill(); g.stroke();
-		for (const [x, y, r] of [[52, 132, 15], [26, 160, 9]]) { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.stroke(); }
-		g.fillStyle = '#6e4a3a'; g.textBaseline = 'middle';
-		g.font = 'bold 40px Ubuntu, sans-serif'; g.fillText('z', 82, 76); g.font = 'bold 52px Ubuntu, sans-serif'; g.fillText('z', 118, 68); g.font = 'bold 66px Ubuntu, sans-serif'; g.fillText('Z', 160, 60);
-		const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-		const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false })); sp.renderOrder = 1000; sp.scale.set(1.0, 0.69, 1); scene.add(sp); return sp;
-	})();
-	const snot = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 12), new THREE.MeshBasicMaterial({ color: 0xcdeeff, transparent: true, opacity: 0.75 }));
-	const shine = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff })); shine.position.set(-0.035, 0.04, 0.07); snot.add(shine);
-	snot.position.set(0.09, 0.24, 0.5); body.add(snot);
-	const headW = new THREE.Vector3();
-	// 三种姿势：坐着(S) · 侧躺头朝右(H) · 仰躺肚皮朝天头朝镜头(V)
-	const POSE = {
-		S: new THREE.Quaternion(),
-		H: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -Math.PI / 2)),
-		V: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0))),
-	};
-
-	let st, won = false, animating = false, falling = false, sleeping = true;
-	const center = s => { const e = ext(s); return new THREE.Vector3(e.x, s.o === 'S' ? 0.93 : 0.46, e.z); };
-	function setTransform(s, q) { block.position.copy(center(s)); if (q) block.quaternion.copy(q); body.scale.set(1, 1, 1); }
-	const snapM = new THREE.Matrix4();
-	function snapQ(q) { snapM.makeRotationFromQuaternion(q); const e = snapM.elements; for (let i = 0; i < 16; i++) e[i] = Math.round(e[i]); return q.setFromRotationMatrix(snapM); }
-	function ext(s) { if (s.o === 'S') return { x: cx(s.c), z: cz(s.r), hx: 0.46, hz: 0.46 }; if (s.o === 'H') return { x: cx(s.c) + 0.5, z: cz(s.r), hx: 0.96, hz: 0.46 }; return { x: cx(s.c), z: cz(s.r) + 0.5, hx: 0.46, hz: 0.96 }; }
-	// 翻滚：真·刚体翻滚——绕着着地的那条棱转 90°，姿态如实累积（会四脚朝天、会倒立）；落地 Q 弹一下
-	let squashT = -1;
-	function roll(d, ns, cb) {
-		animating = true; body.scale.set(1, 1, 1);
-		const e = ext(st), P0 = new THREE.Vector3(e.x, 0, e.z), axis = new THREE.Vector3(); let ang;
-		if (d === 'R') { P0.x += e.hx; axis.set(0, 0, 1); ang = -Math.PI / 2; }
-		else if (d === 'L') { P0.x -= e.hx; axis.set(0, 0, 1); ang = Math.PI / 2; }
-		else if (d === 'D') { P0.z += e.hz; axis.set(1, 0, 0); ang = Math.PI / 2; }
-		else { P0.z -= e.hz; axis.set(1, 0, 0); ang = -Math.PI / 2; }
-		const rel = center(st).sub(P0), q0 = block.quaternion.clone(), rq = new THREE.Quaternion();
-		const q1 = snapQ(new THREE.Quaternion().setFromAxisAngle(axis, ang).multiply(q0));
-		const t0 = performance.now(), dur = 230;
-		(function frame(now) {
-			if (!w.el.isConnected) return;
-			const t = Math.min(1, (now - t0) / dur), ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-			rq.setFromAxisAngle(axis, ang * ease);
-			block.position.copy(rel).applyQuaternion(rq).add(P0);
-			block.quaternion.copy(rq).multiply(q0);
-			if (t < 1) requestAnimationFrame(frame);
-			else { st = ns; setTransform(st, q1); animating = false; if (valid(ns)) squashT = performance.now(); cb && cb(); }
-		})(t0);
-	}
-	function fall() {
-		falling = true; sleeping = false; body.userData.setFace('happy'); const t0 = performance.now(), y0 = block.position.y, dur = 650;
-		(function f(now) {
-			if (!w.el.isConnected) return;
-			const t = Math.min(1, (now - t0) / dur);
-			block.position.y = y0 - 14 * t * t; block.rotateZ(0.12); block.rotateX(0.07);
-			if (t < 1) requestAnimationFrame(f); else { falling = false; reset(); spawnT = performance.now(); }
-		})(t0);
-	}
-	// 赢了：在窝里翻个身、舒舒服服躺好（脸朝镜头）+ 冒小爱心
-	const heartTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.font = '52px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#f48a9a'; g.fillText('♥', 32, 36); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
-	const hearts = [];
-	function puffHearts() { for (let i = 0; i < 6; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: heartTex, transparent: true, depthWrite: false })); sp.scale.setScalar(0.32 + Math.random() * 0.15); sp.position.set(block.position.x + (Math.random() - 0.5) * 0.9, 1.6 + Math.random() * 0.4, block.position.z + 0.2); sp.userData = { t0: performance.now() + i * 140, vx: (Math.random() - 0.5) * 0.3 }; scene.add(sp); hearts.push(sp); } }
-	let spawnT = -1;
-	function win() {
-		won = true; puffHearts(); body.userData.setFace('happy');
-		setTimeout(() => { if (won) { sleeping = true; body.userData.setFace('sleep'); } }, 1800); // 开心完就在新窝里睡着
-		const q0 = block.quaternion.clone(), q1 = POSE[GOAL.o], t0 = performance.now();
-		(function settle(now) { const k = Math.min(1, (now - t0) / 600), e = 1 - Math.pow(1 - k, 3); block.quaternion.slerpQuaternions(q0, q1, e); if (k < 1 && won) requestAnimationFrame(settle); })(t0);
-		msg.innerHTML = '<div class="cat-win"><b>✦ Home sweet home.</b><span class="dim">A secret key is yours — but it stays hidden.</span><button class="cat-copy">📋 Copy key</button><span class="cat-ok" hidden>copied ✓</span></div>';
-		msg.querySelector('.cat-copy').onclick = async () => {
-			const key = earnedKey();
-			try { await navigator.clipboard.writeText(key); }
-			catch (e) { const ta = document.createElement('textarea'); ta.value = key; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (err) {} ta.remove(); }
-			msg.querySelector('.cat-ok').hidden = false;
-		};
-	}
-	function tryMove(d) {
-		if (won || animating || falling) return;
-		if (sleeping) { sleeping = false; body.userData.setFace('open'); } // 一动就醒
-		const ns = moves(st)[d];
-		roll(d, ns, () => {
-			if (!valid(ns)) { fall(); return; }
-			if (ns.o === GOAL.o && ns.r === GOAL.r && ns.c === GOAL.c) win();
-		});
-	}
-	function reset() { won = false; animating = false; falling = false; msg.innerHTML = ''; st = { ...START }; setTransform(st, POSE[START.o]); sleeping = true; body.userData.setFace('sleep'); hearts.splice(0).forEach(h => scene.remove(h)); }
-	w.el.__cat = { move: d => tryMove(d), get state() { return st; }, get won() { return won; } };
-
-	function resize() { const s = Math.max(1, cv.clientWidth); if (cv.width !== s * renderer.getPixelRatio()) renderer.setSize(s, s, false); }
-	const ro = new ResizeObserver(resize); ro.observe(cv);
-	const clock = new THREE.Clock();
-	let raf;
-	// 自动运镜：在窝里睡觉时（起点 / 到家后）拉近看猫，一开始滚动就平滑拉远看全图
-	const OVER = { p: camera.position.clone(), l: new THREE.Vector3(0, -0.5, 0.25) };
-	const closeUp = B => { const c = new THREE.Vector3(cx(B.c) + (B.o === 'H' ? 0.5 : 0), 0, cz(B.r) + (B.o === 'H' ? 0 : 0.5)); return { p: c.clone().add(new THREE.Vector3(0.6, 3.0, 3.6)), l: c.clone().add(new THREE.Vector3(0.3, 0.45, 0)) }; };
-	const CLOSE_S = closeUp(START), CLOSE_G = closeUp(GOAL);
-	const camP = CLOSE_S.p.clone(), camL = CLOSE_S.l.clone(); let lastT = 0;
-	(function loop() {
-		if (!w.el.isConnected) { cancelAnimationFrame(raf); ro.disconnect(); renderer.dispose(); return; }
-		resize();
-		const tt = clock.getElapsedTime(), now = performance.now(), dt = Math.min(0.1, tt - lastT); lastT = tt;
-		const goal = won ? CLOSE_G : (sleeping && !falling ? CLOSE_S : OVER), ck = 1 - Math.exp(-dt * 2.6);
-		camP.lerp(goal.p, ck); camL.lerp(goal.l, ck); camera.position.copy(camP); camera.lookAt(camL);
-		if (st && !animating && !falling) {
-			const br = Math.sin(tt * (sleeping ? 1.3 : 2.4)); // 待机：轻轻呼吸；睡着时慢慢地、深深地打呼噜
-			let sy = 1 + 0.03 * br, sxz = 1 - 0.018 * br;
-			if (sleeping) { sy = 1 + 0.015 * br; sxz = 1 + 0.045 * br; }
-			if (squashT > 0) { const k = (now - squashT) / 320; if (k < 1) { const q = Math.sin(k * Math.PI) * (1 - k); sy -= 0.12 * q; sxz += 0.08 * q; } else squashT = -1; }
-			if (spawnT > 0) { const k = (now - spawnT) / 380; if (k < 1) { const e = 1 - Math.pow(1 - k, 3); sy *= e; sxz *= e; } else spawnT = -1; }
-			body.scale.set(sxz, sy, sxz);
-		}
-		body.userData.soft(tt, falling ? 0.4 : 1);
-		zzz.visible = snot.visible = sleeping && !animating && !falling;
-		if (zzz.visible) {
-			headW.set(0, 0.95, 0); body.localToWorld(headW);
-			const k = 0.5 + 0.5 * Math.sin(tt * 1.3);
-			zzz.position.set(headW.x + 0.45, headW.y + 0.75 + 0.06 * Math.sin(tt * 1.6), headW.z);
-			zzz.material.opacity = 0.75 + 0.25 * k; zzz.scale.set(0.95 + 0.08 * k, (0.95 + 0.08 * k) * 0.69, 1);
-			snot.scale.setScalar(0.3 + 0.9 * k * k);
-		} // 软软的：竖起来时被重力压得微微弯、底部鼓起
-		for (let i = hearts.length - 1; i >= 0; i--) { const h = hearts[i], k = (now - h.userData.t0) / 1600; if (k < 0) { h.visible = false; continue; } h.visible = true; h.position.y += 0.012; h.position.x += h.userData.vx * 0.01; h.material.opacity = Math.max(0, 1 - k); if (k >= 1) { h.userData.t0 = now + Math.random() * 600; h.position.y = 1.5; h.position.x = block.position.x + (Math.random() - 0.5) * 0.9; } }
-		clouds.forEach((c, i) => { c.position.x += Math.sin(tt * 0.3 + i) * 0.002; });
-		const lifted = block.position.y - (st && st.o === 'S' ? 0.93 : 0.46);
-		shadow.position.set(block.position.x, 0.005, block.position.z); shadow.visible = !falling;
-		shadow.scale.set(st && st.o === 'H' ? 1.9 : 1, st && st.o === 'V' ? 1.9 : 1, 1); shadow.material.opacity = 0.16 * Math.max(0.3, 1 - Math.max(0, lifted));
-		renderer.render(scene, camera); raf = requestAnimationFrame(loop);
-	})();
-
-	const keymap = { ArrowLeft: 'L', ArrowRight: 'R', ArrowUp: 'U', ArrowDown: 'D' };
-	const onKey = e => {
-		if (!w.el.isConnected) { document.removeEventListener('keydown', onKey); return; }
-		if (!(e.key in keymap)) return;
-		if (w.el.dataset.active !== '1' || w.el.classList.contains('min')) return;
-		e.preventDefault(); tryMove(keymap[e.key]);
-	};
-	document.addEventListener('keydown', onKey);
-	root.querySelector('.cat-pad').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b) tryMove(b.dataset.d); });
-	root.querySelector('.cat-new').onclick = reset;
-	reset();
-}
-function ccMount(w) {
-	const c = w.el, inp = c.querySelector('.cc-box input');
-	w.cc = { busy: false, skip: false };
-	setTimeout(() => inp.focus(), 60);
-	c.querySelector('.cc').addEventListener('click', e => {
-		const b = e.target.closest('.cc-chips button');
-		if (b) ccSubmit(w, b.textContent);
-		else if (!getSelection().toString() && !e.target.closest('a')) inp.focus();
-	});
-	inp.addEventListener('keydown', e => {
-		if (e.key === 'Enter') ccSubmit(w, inp.value);
-		if (e.key === 'Escape' && w.cc.busy) w.cc.skip = true;
-		if (e.key === '?' && !inp.value) { e.preventDefault(); ccSubmit(w, '/help'); }
-	});
-}
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-async function ccSubmit(w, q) {
-	q = q.trim();
-	const c = w.el, log = c.querySelector('.cc-log'), sc = c.querySelector('.cc-scroll'), inp = c.querySelector('.cc-box input');
-	if (!q || w.cc.busy) return;
-	inp.value = '';
-	const add = html => { const d = document.createElement('div'); d.innerHTML = html; log.appendChild(d.firstElementChild); sc.scrollTop = sc.scrollHeight; return log.lastElementChild; };
-	add(`<div class="cc-user">&gt; ${esc(q)}</div>`);
-	if (q === '/clear') { log.innerHTML = ''; return; }
-	if (/^flag\{[^}]*\}$/i.test(q)) { await ccTryFlag(w, q, add, sc); return; }
-	w.cc.busy = true; w.cc.skip = false; c.classList.add('busy');
-
-	const steps = answer(q);
-	const verbs = ['Pondering', 'Reading papers', 'Brewing coffee', 'Synthesizing', 'Recalling'];
-	const sp = add(`<div class="cc-spin"><span class="s">✻</span> <span>${verbs[Math.floor(Math.random() * verbs.length)]}…</span> <span class="dim">(esc to interrupt)</span></div>`);
-	const glyphs = ['·', '✢', '✳', '✶', '✻', '✽', '✻', '✶', '✳', '✢'];
-	let gi = 0;
-	const spin = setInterval(() => (sp.querySelector('.s').textContent = glyphs[gi++ % glyphs.length]), 110);
-	for (let t = 0; t < 900 + Math.random() * 600 && !w.cc.skip; t += 50) await sleep(50);
-	clearInterval(spin); sp.remove();
-
-	for (const s of steps) {
-		if (s.tool) {
-			add(`<div class="cc-tool"><span class="dot">⏺</span> <b>${s.tool[0]}</b>(${esc(s.tool[1])})</div>`);
-			add(`<div class="cc-out">  ⎿  ${s.out}</div>`);
-			if (!w.cc.skip) await sleep(320);
-		}
-		if (s.text) {
-			const m = add(`<div class="cc-msg"><span class="dot">⏺</span><div class="body"></div></div>`);
-			await stream(w, m.querySelector('.body'), s.text, sc);
-		}
-		if (s.act) s.act();
-	}
-	w.cc.busy = false; c.classList.remove('busy');
-	inp.focus();
-}
-async function stream(w, el, html, sc) {
-	const toks = html.match(/<[^>]+>|&[a-z#0-9]+;|[\s\S]/gi) || [];
-	let buf = '';
-	for (let i = 0; i < toks.length; i++) {
-		buf += toks[i];
-		if (w.cc.skip) continue;
-		if (i % 3 === 0) { el.innerHTML = buf; sc.scrollTop = sc.scrollHeight; await sleep(12); }
-	}
-	el.innerHTML = buf; sc.scrollTop = sc.scrollHeight;
-	el.querySelectorAll('a[href]').forEach(a => { a.target = '_blank'; a.rel = 'noopener'; });
-}
-
-const OPEN_TARGETS = [[/photo|gallery|picture|album/i, 'gallery'], [/friend|contact/i, 'friends'], [/guestbook|message|comment/i, 'guestbook'], [/paper|publication/i, 'papers'], [/blog|post/i, 'blog'], [/news|calendar/i, 'news'], [/readme|about/i, 'about'], [/file|home/i, 'files'], [/trash/i, 'trash']];
-function openTarget(k) { if (k === 'papers') openFiles('papers'); else if (k === 'blog') openFiles('blog'); else openWin(k); }
-function paperText(p) {
-	const links = p.links.map(([l, h]) => `<a href="${h}" target="_blank">${l}</a>`).join(' · ');
-	return `<b>${p.title}</b> (${p.venue}, ${p.role.toLowerCase()})\n${p.tldr}${links ? '\n' + links : ''}`;
-}
-function answer(q) {
-	const has = re => re.test(q);
-	if (/^\/?help$/i.test(q)) return [{ text: [
-		'Try asking me:',
-		'  • who are you?',
-		'  • what are you working on?',
-		'  • any recent news?',
-		'  • how can I contact you?',
-		'  • open photos / blog / guestbook',
-		'Commands: <b>/whoami</b> · <b>/clear</b> · <b>/help</b> · <b>play</b>',
-		'<span class="dim">…and a few hidden replies left for you to discover 😉</span>',
-	].join('\n') }];
-	const om = q.match(/^open\s+(.+)$/i);
-	if (om) {
-		const t = OPEN_TARGETS.find(([re]) => re.test(om[1]));
-		if (t) return [{ tool: ['Open', t[1]], out: 'Launched', act: () => openTarget(t[1]) }, { text: 'Done — it is on your screen now.' }];
-	}
-	if (/^\/?(play|game|cat|catnap)$/i.test(q)) return [
-		{ tool: ['Launch', 'catnap'], out: 'Window opened', act: () => openWin('game') },
-		{ text: 'Opening Catnap — roll the kitty home 🐱' }];
-	if (has(/secret|hidden|unlock|easter ?egg|彩蛋|locked|the room|flag/i)) return [{ text:
-		'🔒 A locked room is hidden here. Somewhere on this machine a <code>flag{…}</code> is waiting — find it, then type it to me and I will decrypt the room.' }];
-	for (const [re, titleRe] of [[/garment|try-?on|vton|outfit/i, /Garments2Look/], [/extdm|video pred/i, /ExtDM/], [/emotion/i, /Emotion-Director/], [/dra|motion transfer/i, /DRA-MTransfer/]]) {
-		const i = PAPERS.findIndex(p => titleRe.test(p.title));
-		if (i >= 0 && has(re)) return [{ tool: ['Read', `papers/${PAPERS[i].short}.pdf`], out: 'Read 1 paper' }, { text: paperText(PAPERS[i]) + '\nOpening it in the Document Viewer…', act: () => openPaper(i) }];
-	}
-	if (has(/hello|^hi\b|hey/i)) return [{ text: "Hi there! 👋 I'm Junyao's scripted assistant. Ask me about his research, papers, news, or how to reach him." }];
-	if (has(/claude|real ai|are you (an )?ai|gpt|llm|model/i)) return [{ text: "Honest answer: I'm not a real AI. Every reply here is pre-written — this window only borrows the look of a coding-agent CLI for fun." }];
-	if (has(/news|recent|latest|update/i)) return [
-		{ tool: ['Read', 'news.ics'], out: `Read ${NEWS.length} events` },
-		{ text: 'Most recent:\n' + NEWS.slice(0, 5).map(n => `  <b>${n[0]}</b>  ${n[2]}`).join('\n') },
-	];
-	if (has(/contact|email|mail|reach|wechat/i)) return [{ text:
-		`📧 <span class="mail">${EMAIL}</span>\n🐙 GitHub: <a href="https://github.com/JunyaoHu" target="_blank">JunyaoHu</a>\n🎓 <a href="${SCHOLAR}" target="_blank">Google Scholar</a>\nEmail is the fastest way to reach me.` }];
-	if (has(/collab|hire|job|intern|work with/i)) return [{ text:
-		"I'd love to collaborate on anything around creative content — fashion, film, video, art or emotion-aware generation. Drop me an email with a short intro and idea 🥰" }];
-	if (has(/film|movie|festival/i)) return [{ text:
-		'🎬 One of my films was selected as a <b>Finalist</b> at the First AMC AI Film Festival (HKUST, 2025). On the research side: ExtDM (video prediction) and DRA-MTransfer (motion transfer).' }];
-	if (has(/blog|post|article|note/i)) return [
-		{ tool: ['Glob', 'blog/**/*.md'], out: `Found ${POSTS.length} files` },
-		{ text: POST_CATS.map(c => `  📁 <b>${c}</b> — ${POSTS.filter(p => p.category === c).length} posts`).join('\n') + '\nSay "open blog" to browse them.' },
-	];
-	if (has(/photo|gallery|picture|album/i)) return [{ tool: ['Open', 'Photos'], out: 'Launched', act: () => openWin('gallery') }, { text: `${ALBUMS.length} albums: ${ALBUMS.map(a => a.name).join(', ')} 📷` }];
-	if (has(/message|guestbook|comment|leave a note/i)) return [{ tool: ['Open', 'Guestbook'], out: 'Launched', act: () => openWin('guestbook') }, { text: 'The guestbook is open — it is the same message board as the classic homepage. Say hi! 👋' }];
-	if (FRIENDS.length && has(/friend|people|peers/i)) return [
-		{ tool: ['Read', 'src/data/friends.ts'], out: `Found ${FRIENDS.length} friends` },
-		{ text: [...new Set(FRIENDS.map(f => f.category))].map(c => `  <b>${c}</b> — ${FRIENDS.filter(f => f.category === c).length}`).join('\n') + '\nOpening Contacts…', act: () => openWin('friends') },
-	];
-	if (has(/fashion|cloth/i)) return [{ text:
-		"👔 I work at PolyU's School of Fashion and Textiles. My main fashion project is <b>Garments2Look</b> — outfit-level virtual try-on with layering and accessories. Ask me \"tell me about Garments2Look\"." }];
-	if (has(/paper|publication|research|working on|work on|cvpr/i)) return [
-		{ tool: ['Read', 'src/data/papers.ts'], out: `Found ${PAPERS.length} papers` },
-		{ text: 'I work on <b>creative content production</b> with generative models — fashion, video, emotion and art.\n\n' +
-			PAPERS.map(p => `  <b>${p.venue.padEnd(8)}</b> ${p.short} — ${p.role.toLowerCase()}`).join('\n') +
-			'\n\nAsk about any of them by name, or say "open papers".' },
-	];
-	if (/^\/?whoami$/i.test(q) || has(/who|about|yourself|introduce|junyao/i)) return [{ tool: ['Read', 'README.md'], out: 'Read 20 lines' }, { text:
-		"I'm <b>Junyao Hu</b>, a first-year Ph.D. student at PolyU's School of Fashion and Textiles, supervised by Dr. Xingxing Zou and co-supervised by Prof. Calvin Wong Wai-keung. Before that I studied at CUMT. I like turning AI into things people can see and feel ✨" }];
-	return [{ text: `Hmm, I'm only a scripted demo and don't know how to answer "${esc(q)}" yet. Try <b>/help</b>, or ask about papers, news or contact.` }];
-}
-
-/* ═══════════ boot: splash → desktop ═══════════ */
-// 开机动画每个浏览会话只放一次：从经典页或新标签页回来时直接进桌面
-const BOOT_KEY = 'desk-booted';
-const booted = (() => { try { return sessionStorage.getItem(BOOT_KEY) === '1'; } catch (e) { return false; } })();
-document.getElementById('wall').innerHTML = genWallpaper();
-tick();
-const splash = document.getElementById('splash');
-if (booted) splash.remove();
-else {
-	try { sessionStorage.setItem(BOOT_KEY, '1'); } catch (e) {}
-	const endSplash = () => {
-		if (!splash.isConnected) return;
-		splash.classList.add('fade'); setTimeout(() => splash.remove(), 500);
-		setTimeout(() => openWin('about'), 350);
-	};
-	splash.onclick = endSplash;
-	setTimeout(endSplash, 1500);
-}
-</script>
-</body>
+				<Comments path="/" collapsible />
+			</div>
+		</main>
+		<Footer />
+	</body>
 </html>
+
+<style>
+	/*
+	 * 主页主栏：同时受「视口比例」与「最大像素」限制（取较小者）
+	 * 改数值：--home-inner-max-pct（建议 80%–90%）、--home-inner-max-px
+	 */
+	main.home {
+		--home-inner-max-pct: 88%;
+		--home-inner-max-px: 960px;
+		width: 100%;
+		max-width: 100%;
+		box-sizing: border-box;
+		margin-inline: auto;
+		padding: 2.5rem min(1rem, 4vw) 4rem;
+	}
+	.home__inner {
+		width: min(var(--home-inner-max-pct), var(--home-inner-max-px));
+		max-width: 100%;
+		margin-inline: auto;
+		box-sizing: border-box;
+	}
+
+	:global(.home-section) {
+		margin-bottom: 2.75rem;
+	}
+	:global(.home-section__title) {
+		margin: 0 0 1rem;
+		font-size: 1.5rem;
+		font-weight: 700;
+		line-height: 1.2;
+		letter-spacing: -0.02em;
+		padding-bottom: 0.35em;
+		position: relative;
+		border-bottom: 1px solid rgba(var(--gray), 0.2);
+		color: rgb(var(--black));
+	}
+
+	/* 标题右侧的「All news / All posts」小链接 */
+	:global(.home-section__title) {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 1rem;
+	}
+	:global(.home-section__more) {
+		font-size: 0.875rem;
+		font-weight: 500;
+		letter-spacing: 0;
+		white-space: nowrap;
+	}
+
+	/* 标题下的细线左端叠一小段主题色，代替原来的整条粗线 */
+	:global(.home-section__title::after) {
+		content: '';
+		position: absolute;
+		left: 0;
+		bottom: -1px;
+		width: 2.75rem;
+		height: 2px;
+		background: var(--accent);
+	}
+
+	:global(.home-prose) {
+		color: rgb(var(--gray-dark));
+	}
+	:global(.home-prose p) {
+		margin-bottom: 1em;
+	}
+
+	:global(.home-pubs__intro) {
+		font-size: 0.95rem;
+		color: rgb(var(--gray));
+		margin: 0 0 1em;
+	}
+
+	/* Academic Service：正文来自 HomeService.md，小节用 h3 */
+	:global(.home-service .home-prose h3) {
+		margin: 1.35rem 0 0.5em;
+		font-size: 1.2rem;
+		font-weight: 700;
+		line-height: 1.3;
+		color: rgb(var(--black));
+	}
+	:global(.home-service .home-prose h3:first-child) {
+		margin-top: 0;
+	}
+	:global(.home-service .home-prose li) {
+		margin-bottom: 0.35em;
+	}
+
+</style>

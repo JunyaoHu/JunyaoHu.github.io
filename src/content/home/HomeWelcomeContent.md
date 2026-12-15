@@ -1,9 +1,6 @@
-👋 Hi! My name is Junyao Hu (胡钧耀).
-I am currently a first-year Ph.D. student at the [School of Fashion and Textiles](https://www.polyu.edu.hk/sft/), The Hong Kong Polytechnic University, supervised by [Dr. Xingxing Zou](https://scholar.google.com/citations?user=UhnQA3UAAAAJ) and co-supervised by [Prof. Calvin Wong Wai-keung](https://ieeexplore.ieee.org/author/37404835200).
+Hi! My name is Junyao Hu.
+I am currently a first-year Ph.D. student at the <a href="https://www.polyu.edu.hk/sft/" target="_blank" rel="noopener noreferrer">School of Fashion and Textiles</a>, The Hong Kong Polytechnic University, supervised by <a href="https://scholar.google.com/citations?user=UhnQA3UAAAAJ" target="_blank" rel="noopener noreferrer">Dr. Xingxing Zou</a>.
 
-🔍 My current focus is on creative content production, including 🎨 art, 🎬 film, 🎥 video, 🎨 design, 👔 fashion, 😄 emotion, and other expressive media. 
+My current focus is on creative content production, including 🎨 art, 🎬 film, 🎥 video, 🎨 design, 👔 fashion, 😄 emotion, and other expressive media. I am currently working on creative virtual try-on.
 
-🥰 Collaborations related to creative content projects are always welcome. Please feel free to make any suggestions. Any questions and inquiries about my work and study life are welcome. You can contact with me in following ways.
-  - [GitHub](https://github.com/junyaohu) (JunyaoHu)
-  - Email (Gmail: hujunyao0329)
-  - You can also leave a message directly below.
+Collaborations on creative content projects are always welcome, and so are questions about my work and study life. Feel free to email me at <span class="email-mono">hujunyao0329 AT gmail DOT com</span> or [leave a message below](#comments).

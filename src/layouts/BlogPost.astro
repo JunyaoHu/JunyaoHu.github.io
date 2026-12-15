@@ -17,6 +17,8 @@ interface PostNavInfo {
 type Props = CollectionEntry<'blog'>['data'] & {
 	prevPost?: PostNavInfo | null;
 	nextPost?: PostNavInfo | null;
+	/** 有译文时传入：译文的语言和标题；正文通过名为 translation 的 slot 传入 */
+	translation?: { lang: 'zh' | 'en'; title: string } | null;
 };
 
 const {
@@ -30,7 +32,12 @@ const {
 	tags,
 	prevPost,
 	nextPost,
+	lang: primaryLang = 'zh',
+	translation = null,
+	discussion = [],
 } = Astro.props;
+
+const LANG_LABEL = { zh: '中文', en: 'EN' } as const;
 
 function tagSlug(t: string) {
 	return encodeURIComponent(t.trim().startsWith('#') ? t.trim().slice(1) : t.trim());
@@ -41,7 +48,7 @@ function tagDisplay(t: string) {
 }
 ---
 
-<html lang="en">
+<html lang={primaryLang === 'zh' ? 'zh-Hans' : 'en'} data-post-lang={primaryLang}>
 	<head>
 		<BaseHead title={title} description={description} />
 		<style>
@@ -229,7 +236,70 @@ function tagDisplay(t: string) {
 					padding: 0.25rem;
 				}
 			}
+			/* —— 中英切换 —— */
+			.post-lang {
+				display: inline-flex;
+				gap: 2px;
+				margin-bottom: 0.9rem;
+				padding: 3px;
+				border-radius: 999px;
+				background: rgb(var(--gray-light));
+			}
+			.post-lang button {
+				padding: 0.2em 0.9em;
+				border: 0;
+				border-radius: 999px;
+				background: none;
+				color: rgb(var(--gray));
+				font: inherit;
+				font-size: 0.8rem;
+				font-weight: 600;
+				cursor: pointer;
+			}
+			:global(html[data-post-lang='zh']) .post-lang button[data-set-lang='zh'],
+			:global(html[data-post-lang='en']) .post-lang button[data-set-lang='en'] {
+				background: #fff;
+				color: rgb(var(--black));
+				box-shadow: 0 1px 2px rgba(var(--black), 0.08);
+			}
+			:global(html[data-post-lang='zh'] [data-lang-pane='en']),
+			:global(html[data-post-lang='en'] [data-lang-pane='zh']) {
+				display: none;
+			}
+			.post-discussion {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				gap: 0.4rem 0.9rem;
+				margin: 2rem 0 0;
+				font-size: 0.9rem;
+			}
+			.post-discussion__label {
+				color: rgb(var(--gray));
+			}
 		</style>
+		{
+			translation && (
+				<script is:inline>
+					// 在首屏绘制前决定显示哪种语言：?lang= 优先，其次上次的选择，否则用原文语言
+					(() => {
+						const root = document.documentElement;
+						const ok = (v) => v === 'zh' || v === 'en';
+						const q = new URLSearchParams(location.search).get('lang');
+						let saved = null;
+						try { saved = localStorage.getItem('post-lang'); } catch {}
+						const pick = ok(q) ? q : ok(saved) ? saved : null;
+						if (pick) root.dataset.postLang = pick;
+						document.addEventListener('click', (e) => {
+							const b = e.target.closest?.('[data-set-lang]');
+							if (!b) return;
+							root.dataset.postLang = b.dataset.setLang;
+							try { localStorage.setItem('post-lang', b.dataset.setLang); } catch {}
+						});
+					})();
+				</script>
+			)
+		}
 	</head>
 
 	<body>
@@ -241,7 +311,24 @@ function tagDisplay(t: string) {
 				</div>
 				<div class="prose">
 					<header class="post-header">
-						<h1 class="post-header__title">{title}</h1>
+						{
+							translation && (
+								<div class="post-lang" role="group" aria-label="Language">
+									<button type="button" data-set-lang={primaryLang}>{LANG_LABEL[primaryLang]}</button>
+									<button type="button" data-set-lang={translation.lang}>{LANG_LABEL[translation.lang]}</button>
+								</div>
+							)
+						}
+						<h1 class="post-header__title">
+							{translation ? (
+								<>
+									<span data-lang-pane={primaryLang}>{title}</span>
+									<span data-lang-pane={translation.lang}>{translation.title}</span>
+								</>
+							) : (
+								title
+							)}
+						</h1>
 						<div class="post-header__meta">
 							{/* 第一行：日期 */}
 							<div class="post-header__meta-row">
@@ -299,7 +386,24 @@ function tagDisplay(t: string) {
 						</div>
 						<hr class="post-header__divider" />
 					</header>
-					<slot />
+					{translation ? (
+						<>
+							<div data-lang-pane={primaryLang}><slot /></div>
+							<div data-lang-pane={translation.lang} lang={translation.lang === 'zh' ? 'zh-Hans' : 'en'}><slot name="translation" /></div>
+						</>
+					) : (
+						<slot />
+					)}
+					{
+						discussion.length > 0 && (
+							<p class="post-discussion">
+								<span class="post-discussion__label">Discuss on</span>
+								{discussion.map((d) => (
+									<a href={d.url} target="_blank" rel="noopener noreferrer">{d.label}</a>
+								))}
+							</p>
+						)
+					}
 					<CopyrightCard
 						publishedDate={publishedDate}
 						updatedDate={updatedDate}

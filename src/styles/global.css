@@ -39,9 +39,9 @@
 		0 2px 6px rgba(var(--gray), 25%), 0 8px 24px rgba(var(--gray), 33%),
 		0 16px 32px rgba(var(--gray), 33%);
 	/* 正文链接：字色带一点主题紫，与正文灰黑区分；仍比纯 accent 收敛 */
-	--link-text: color-mix(in oklch, var(--accent) 88%, rgb(var(--gray-dark)) 32%);
+	--link-text: color-mix(in oklch, var(--accent) 58%, rgb(var(--gray-dark)) 42%);
 	--link-underline: color-mix(in oklch, var(--accent) 30%, rgb(var(--gray)) 40%);
-	--link-hover-text: color-mix(in oklch, var(--accent) 68%, rgb(var(--gray-dark)) 32%);
+	--link-hover-text: color-mix(in oklch, var(--accent) 42%, rgb(var(--gray-dark)) 58%);
 	--link-hover-underline: color-mix(in oklch, var(--accent) 40%, rgb(var(--gray)) 35%);
 	--link-hover-bg: color-mix(in oklch, var(--accent) 7%, rgb(var(--gray-light)) 93%);
 	/* 固定顶栏高度占位，与 Header 组件一致时可微调 */
@@ -69,6 +69,22 @@
 	font-weight: 700;
 	font-style: normal;
 	font-display: swap;
+}
+/* 跨页面过渡：支持的浏览器在站内跳转时做一次很短的淡入淡出，顶栏保持不动 */
+@view-transition {
+	navigation: auto;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+	animation-duration: 0.18s;
+}
+body > header {
+	view-transition-name: site-header;
+}
+@media (prefers-reduced-motion: reduce) {
+	@view-transition {
+		navigation: none;
+	}
 }
 html {
 	scroll-padding-top: var(--site-header-height);
@@ -110,15 +126,6 @@ html {
 
 *::-webkit-scrollbar-corner {
 	background: transparent;
-}
-
-/* 桌面版主页的浏览器窗口里只显示正文：隐藏顶栏和页脚（标记由 BaseHead 设置） */
-html.in-desk {
-	--site-header-height: 0px;
-}
-html.in-desk body > header,
-html.in-desk body > footer {
-	display: none;
 }
 
 body {
@@ -303,7 +310,7 @@ a:focus-visible {
 }
 
 /* 主内容区：悬停极浅底色；排除图标格、论文 pill、作者链、标题锚点、以图为首的卡片链等 */
-main a:not(.home-hero__social-link, .paper-card__link, .paper-card__author-link, .anchor, .card-github):not(:has(> img)) {
+main a:not(.home-hero__social-link, .paper-card__link, .paper-card__author-link, .anchor, .card-github, .friends-card):not(:has(> img)) {
 	padding: 0.1em 0.22em;
 	margin: -0.1em -0.22em;
 	border-radius: 0.22em;
@@ -311,7 +318,7 @@ main a:not(.home-hero__social-link, .paper-card__link, .paper-card__author-link,
 	-webkit-box-decoration-break: clone;
 }
 
-main a:not(.home-hero__social-link, .paper-card__link, .paper-card__author-link, .anchor):not(:has(> img)):hover {
+main a:not(.home-hero__social-link, .paper-card__link, .paper-card__author-link, .anchor, .friends-card):not(:has(> img)):hover {
 	background-color: var(--link-hover-bg);
 }
 
@@ -397,6 +404,10 @@ main a:not(.home-hero__social-link, .paper-card__link, .paper-card__author-link,
 }
 .paper-card__author-name {
 	color: inherit;
+}
+.paper-card__author-name--self {
+	font-weight: 700;
+	color: rgb(var(--black));
 }
 .paper-card__author-link {
 	padding: 0;

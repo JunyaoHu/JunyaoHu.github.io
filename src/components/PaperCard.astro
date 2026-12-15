@@ -1,5 +1,5 @@
 ---
-import { paperHasDemoMedia, type Paper } from '../data/papers';
+import { paperHasDemoMedia, SELF_AUTHOR_NAME, type Paper } from '../data/papers';
 
 interface Props {
 	paper: Paper;
@@ -34,7 +34,7 @@ const hasDemo = paperHasDemoMedia(paper);
 									{author.url ? (
 										<a class="paper-card__author-link" href={author.url} target="_blank" rel="noopener noreferrer">{name}</a>
 									) : (
-										<span class="paper-card__author-name">{name}</span>
+										<span class:list={["paper-card__author-name", name === SELF_AUTHOR_NAME && "paper-card__author-name--self"]}>{name}</span>
 									)}{author.equalContrib && <span class="paper-card__author-suffix">#</span>}{author.corresponding && <span class="paper-card__author-suffix">*</span>}
 								</span>
 							</>

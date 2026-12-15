@@ -15,6 +15,8 @@ export const homeHero = {
 export type SocialLink = {
 	name: string;
 	icon: string;
+	/** 没有合适图标的平台用文字代替图标（如小红书） */
+	label?: string;
 	url: string;
 	/** 为 true 时在浏览器新标签页打开（如站内资源链接默认不会新开） */
 	openInNewTab?: boolean;
@@ -23,28 +25,40 @@ export type SocialLink = {
 export const socialLinks: SocialLink[] = [
 	{
 		name: 'GitHub',
-		icon: 'fa7-brands:github',
+		icon: 'simple-icons:github',
 		url: 'https://github.com/JunyaoHu',
 	},
 	{
 		name: 'Google Scholar',
-		icon: 'fa7-solid:graduation-cap',
+		icon: 'simple-icons:googlescholar',
 		url: 'https://scholar.google.com/citations?user=pOgwDdcAAAAJ',
 	},
 	{
 		name: 'Email',
-		icon: 'fa7-solid:envelope',
+		icon: 'material-symbols:mail',
 		url: 'mailto:hujunyao0329@gmail.com',
 	},
 	{
 		name: 'LinkedIn',
-		icon: 'fa7-brands:linkedin',
+		icon: 'simple-icons:linkedin',
 		url: 'https://www.linkedin.com/in/junyao-hu/',
+	},
+	// url 留空的条目不会显示：填上你的主页链接即可出现
+	{
+		name: 'Xiaohongshu',
+		icon: '',
+		label: 'RED',
+		url: 'https://www.xiaohongshu.com/user/profile/61f7fa88000000001000f9b5',
+	},
+	{
+		name: 'X',
+		icon: 'simple-icons:x',
+		url: 'https://x.com/junyao_hu',
 	},
 	{
 		name: 'WeChat',
 		url: wechatQr.src,
-		icon: 'fa7-brands:weixin',
+		icon: 'simple-icons:wechat',
 		openInNewTab: true,
 	},
 ];
@@ -63,6 +77,8 @@ export type NewsItem = {
 	category: NewsCategory;
 	text?: string;
 	html?: string;
+	/** 可选：这条消息对应的论文。填了之后该条可以点开，展开论文标题和链接 */
+	papers?: { title: string; href?: string }[];
 };
 
 export const newsItems: NewsItem[] = [
@@ -75,11 +91,23 @@ export const newsItems: NewsItem[] = [
 		date: '2026-03-26',
 		category: 'accepted',
 		text: 'A paper was accepted to CVPR 2026 Workshop CVEU.',
+		papers: [
+			{
+				title: 'DRA-MTransfer: Physically Realistic Video Motion Transfer with Dual-Grained Re-Adaptation',
+				href: '/paper/cvpr26w-dra-mtransfer/paper.pdf',
+			},
+		],
 	},
 	{
 		date: '2026-02-23',
 		category: 'accepted',
 		text: 'A paper was accepted to CVPR 2026.',
+		papers: [
+			{
+				title: 'Garments2Look: A Multi-Reference Dataset for High-Fidelity Outfit-Level Virtual Try-On with Clothing and Accessories',
+				href: 'https://arxiv.org/abs/2603.14153',
+			},
+		],
 	},
 	{
 		date: '2025-06-06',
@@ -105,6 +133,12 @@ export const newsItems: NewsItem[] = [
 		date: '2024-02-27',
 		category: 'accepted',
 		html: 'A paper was accepted to CVPR 2024, and I was honored as one of <a href="https://x.com/CVPR/status/1793616950314369239">Outstanding Reviewers</a> (top 2%).',
+		papers: [
+			{
+				title: 'ExtDM: Distribution Extrapolation Diffusion Model for Video Prediction',
+				href: 'https://zzcheng.top/ExtDM',
+			},
+		],
 	},
 	{
 		date: '2023-07-15',

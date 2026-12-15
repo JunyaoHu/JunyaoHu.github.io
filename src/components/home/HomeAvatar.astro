@@ -7,6 +7,8 @@ import type { SocialLink } from '../../data/homepage';
 interface Props {
 	name: string;
 	nameZh?: string;
+	/** 头像栏底部的单位信息：单位名一行，职位/院系一行 */
+	affiliation?: { org: string; detail?: string; url?: string };
 	tagline?: string;
 	avatar: ImageMetadata;
 	alt?: string;
@@ -14,7 +16,7 @@ interface Props {
 	updated?: string;
 }
 
-const { name, nameZh, tagline, avatar, alt = '', socialLinks, updated } = Astro.props;
+const { name, nameZh, affiliation, tagline, avatar, alt = '', socialLinks, updated } = Astro.props;
 
 function socialHref(url: string) {
 	if (/^https?:\/\//i.test(url) || url.startsWith('mailto:')) return url;
@@ -25,80 +27,251 @@ function openInNewTab(url: string) {
 	return url.startsWith('http');
 }
 
+/** mailto 链接在没装邮件客户端的电脑上点了没反应，所以改成「点击复制邮箱地址」 */
+function emailOf(url: string) {
+	return url.startsWith('mailto:') ? url.slice('mailto:'.length).split('?')[0] : undefined;
+}
+
 function socialTargetBlank(s: SocialLink) {
 	return openInNewTab(s.url) || s.openInNewTab === true;
 }
 ---
 
+<!-- 首屏两栏：左边是头像、社交图标、单位；右边是名字和自我介绍（slot） -->
 <section class="home-hero" aria-label="Profile">
-	<div class="home-hero__visual">
-		<Image class="home-hero__avatar" src={avatar} alt={alt || name} width={160} height={160} />
-	</div>
-	<div class="home-hero__text">
-		<h1 class="home-hero__name">
-			{name}
-			{nameZh && <span class="home-hero__name-zh">{nameZh}</span>}
-		</h1>
-		{tagline && <p class="home-hero__tagline">{tagline}</p>}
+	<aside class="home-hero__side">
+		<Image class="home-hero__avatar" src={avatar} alt={alt || name} width={176} height={176} />
 		{
 			socialLinks && socialLinks.length > 0 && (
 				<div class="home-hero__social" role="list">
-					{socialLinks.map((s) => (
+					{socialLinks.filter((s) => s.url).map((s) => (
 						<a
 							role="listitem"
 							class="home-hero__social-link"
 							href={socialHref(s.url)}
 							target={socialTargetBlank(s) ? '_blank' : undefined}
 							rel={socialTargetBlank(s) ? 'noopener noreferrer' : undefined}
-							aria-label={s.name}
+							aria-label={emailOf(s.url) ? 'Copy email address' : s.name}
+							title={emailOf(s.url) ? 'Copy email address' : s.name}
+							data-copy={emailOf(s.url)}
 						>
 							<span class="sr-only">{s.name}</span>
-							<Icon name={s.icon} class="home-hero__social-icon" aria-hidden="true" />
+							{s.label ? (
+								<span class="home-hero__social-label" aria-hidden="true">{s.label}</span>
+							) : (
+								<Icon name={s.icon} class="home-hero__social-icon" aria-hidden="true" />
+							)}
 						</a>
 					))}
 				</div>
 			)
 		}
+		{
+			affiliation && (
+				<p class="home-hero__affiliation">
+					{affiliation.url ? (
+						<a class="home-hero__org" href={affiliation.url} target="_blank" rel="noopener noreferrer">
+							{affiliation.org}
+						</a>
+					) : (
+						<span class="home-hero__org">{affiliation.org}</span>
+					)}
+					{affiliation.detail && <span class="home-hero__org-detail">{affiliation.detail}</span>}
+				</p>
+			)
+		}
+		{updated && <p class="home-hero__updated">{updated}</p>}
+	</aside>
+	<div class="home-hero__text">
+		<h1 class="home-hero__name">
+			{name}
+			{nameZh && <span class="home-hero__name-zh">{nameZh}</span>}
+		</h1>
+		{tagline && <p class="home-hero__tagline">{tagline}</p>}
+		<div class="home-hero__bio home-prose">
+			<slot />
+		</div>
 	</div>
-	{updated && <p class="home-hero__updated">{updated}</p>}
 </section>
 
+<script>
+	// 邮箱图标：点击复制地址并提示；复制失败（如非 https 环境）时退回普通的 mailto 跳转
+	document.querySelectorAll<HTMLAnchorElement>('.home-hero__social-link[data-copy]').forEach((link) => {
+		link.addEventListener('click', async (e) => {
+			if (!navigator.clipboard) return;
+			e.preventDefault();
+			const address = link.dataset.copy!;
+			try {
+				await navigator.clipboard.writeText(address);
+				link.dataset.tip = `Copied: ${address}`;
+			} catch {
+				window.location.href = link.href;
+				return;
+			}
+			setTimeout(() => delete link.dataset.tip, 2200);
+		});
+	});
+</script>
+
 <style>
+	.home-hero {
+		display: grid;
+		grid-template-columns: 12rem minmax(0, 1fr);
+		gap: 1.5rem 3rem;
+		align-items: start;
+		margin-bottom: 2.75rem;
+		padding: 2.5rem 0 2.25rem;
+		border-bottom: 1px solid rgb(var(--gray-light));
+	}
+	.home-hero__side {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+	}
+	.home-hero__avatar {
+		width: 12rem;
+		height: 12rem;
+		border-radius: 50%;
+		object-fit: cover;
+		box-shadow: 0 1px 3px rgba(var(--black), 0.08);
+		border: 1px solid rgba(var(--gray), 0.18);
+	}
+	.home-hero__affiliation {
+		display: flex;
+		flex-direction: column;
+		gap: 0.15rem;
+		margin: 0.9rem 0 0;
+		line-height: 1.4;
+	}
+	.home-hero__org {
+		font-size: 0.9rem;
+		font-weight: 600;
+		color: rgb(var(--black));
+		text-decoration: none;
+	}
+	.home-hero__org-detail {
+		font-size: 0.8rem;
+		color: rgb(var(--gray));
+	}
+	.home-hero__name {
+		margin: 0.9rem 0 0.3rem;
+		font-size: 2rem;
+		font-weight: 700;
+		line-height: 1.2;
+		color: rgb(var(--black));
+	}
+	.home-hero__name-zh {
+		margin-left: 0.6em;
+		font-size: 1.1rem;
+		font-weight: 400;
+		color: rgb(var(--gray));
+	}
+	.home-hero__tagline {
+		/* 座右铭用衬线斜体，和正文的无衬线体区分开 */
+		font-family: Georgia, 'Times New Roman', serif;
+		font-style: italic;
+		margin: 0 0 1.1rem;
+		color: rgb(var(--gray));
+		font-size: 1.02rem;
+	}
+	/* 邮箱用等宽（打字机）字体 */
+	.home-hero__bio :global(.email-mono) {
+		font-family: var(--font-mono);
+		font-size: 0.86em;
+		letter-spacing: -0.01em;
+		word-spacing: -0.15em;
+		text-decoration-line: underline;
+		text-decoration-style: dotted;
+		text-decoration-thickness: 1px;
+		text-underline-offset: 0.25em;
+		text-decoration-color: var(--link-underline);
+		color: var(--link-text);
+	}
+	.home-hero__bio {
+		line-height: 1.65;
+	}
+	.home-hero__bio :global(p) {
+		margin-bottom: 0.75em;
+	}
+	.home-hero__bio :global(p:last-child),
+	.home-hero__bio :global(ul:last-child) {
+		margin-bottom: 0;
+	}
+	@media (max-width: 720px) {
+		.home-hero {
+			grid-template-columns: minmax(0, 1fr);
+			padding-top: 1.75rem;
+		}
+		.home-hero__avatar {
+			width: 7.5rem;
+			height: 7.5rem;
+		}
+	}
+	/* 七个图标排成一行，两端正好对齐头像的左右边缘 */
 	.home-hero__social {
 		display: flex;
-		flex-wrap: wrap;
+		justify-content: space-between;
 		align-items: center;
-		gap: 0.45rem;
-		margin-top: 0.65rem;
+		width: 100%;
+		margin: 1rem 0 0;
 		padding: 0;
 		list-style: none;
 	}
 
 	.home-hero__social-link {
+		position: relative;
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		width: 2.35rem;
-		height: 2.35rem;
+		min-width: 1.15rem;
+		height: 1.9rem;
 		border-radius: 0.45rem;
-		background: rgb(var(--gray-light));
-		color: rgb(var(--gray-dark));
+		color: rgb(var(--gray));
 		text-decoration: none;
 		transition:
-			background-color 0.15s ease,
 			color 0.15s ease,
 			transform 0.15s ease;
 	}
 
 	.home-hero__social-link:hover {
-		background: rgba(var(--gray), 0.14);
-		color: var(--accent);
+		color: rgb(var(--black));
 		transform: translateY(-1px);
 	}
 
+	/* 复制成功后的小提示 */
+	.home-hero__social-link[data-tip]::after {
+		content: attr(data-tip);
+		position: absolute;
+		left: 50%;
+		bottom: calc(100% + 0.3rem);
+		transform: translateX(-50%);
+		padding: 0.25em 0.6em;
+		border-radius: 6px;
+		background: rgb(var(--gray-dark));
+		color: #fff;
+		font-size: 0.75rem;
+		line-height: 1.4;
+		white-space: nowrap;
+		pointer-events: none;
+	}
+
+	.home-hero__social-label {
+		font-size: 0.68rem;
+		letter-spacing: 0.02em;
+		font-weight: 700;
+		line-height: 1;
+		white-space: nowrap;
+	}
+
 	.home-hero__social-icon {
-		width: 1.5rem;
-		height: 1.5rem;
+		display: block;
+		width: 1.15rem;
+		height: 1.15rem;
+	}
+	/* X 的标志撑满画布，看起来比别的大一圈，单独缩一点 */
+	.home-hero__social-link[aria-label='X'] .home-hero__social-icon {
+		width: 1rem;
+		height: 1rem;
 	}
 
 	.home-hero__social-icon :global(svg) {
@@ -109,12 +282,22 @@ function socialTargetBlank(s: SocialLink) {
 
 	.home-hero__updated {
 		width: 100%;
-		margin: 0.25rem 0 0;
-		padding-top: 0.4rem;
+		margin: 0.6rem 0 0;
+		text-align: center;
 		font-size: 0.72rem;
-		color: rgb(var(--gray));
 		line-height: 1.4;
-		text-align: right;
-		opacity: 0.75;
+		color: rgba(var(--gray), 0.8);
+	}
+	@media (max-width: 720px) {
+		.home-hero__social {
+			justify-content: flex-start;
+			gap: 1.1rem;
+		}
+		.home-hero__updated {
+			text-align: left;
+		}
+		.home-hero__name {
+			margin-top: 0;
+		}
 	}
 </style>

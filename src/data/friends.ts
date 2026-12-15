@@ -116,10 +116,10 @@ export type FriendLink = {
 	imgurl: string; // 头像图片URL
 	desc: string; // 友链描述
 	siteurl: string; // 友链地址
-	affiliations?: string[]; // 学校 / 机构基本信息，仅在卡片展示，不参与筛选
 	category: string; // 唯一主要专业类别
 	weight: number; // 权重，数字越大排序越靠前
 	enabled: boolean; // 是否启用
+	ourLab?: boolean; // 是否是本实验室成员（Our Lab 筛选用），不写就是 false
 };
 
 export type FriendsPageConfig = {
@@ -140,529 +140,403 @@ export const friendsPageConfig: FriendsPageConfig = {
 // 友链配置
 export const friendsConfig: FriendLink[] = [
 	{
-		"title": "Shumin Zhu",
+		"title": "ZHU Shumin",
 		"imgurl": "https://avatars.githubusercontent.com/u/110874739?v=4",
 		"desc": "朱淑敏",
+		"ourLab": true,
 		"siteurl": "https://github.com/FST-ZHUSHUMIN",
 		"weight": 1,
 		"enabled": true,
-		"affiliations": [
-			"PolyU"
-		],
 		"category": "AIGC"
 	},
 	{
-		"title": "Wenda Shi",
+		"title": "SHI Wenda",
 		"imgurl": "https://wendashi.github.io/images/android-chrome-512x512.png",
 		"desc": "石闻达",
+		"ourLab": true,
 		"siteurl": "https://wendashi.github.io/",
 		"weight": 1,
 		"enabled": true,
-		"affiliations": [
-			"PolyU"
-		],
 		"category": "AIGC"
 	},
 	{
-		"title": "Yuheng Feng",
+		"title": "FENG Yuheng",
 		"imgurl": "https://avatars.githubusercontent.com/u/80461352?v=4",
 		"desc": "冯煜恒",
+		"ourLab": true,
 		"siteurl": "https://github.com/Yuheng-Feng",
 		"weight": 1,
 		"enabled": true,
-		"affiliations": [
-			"PolyU"
-		],
 		"category": "AIGC"
 	},
 	{
-		"title": "Jiayu Zhu",
+		"title": "NIU Mengyuan",
+		"imgurl": "/images/friends/niu-mengyuan.webp",
+		"desc": "Agentic 3D",
+		"ourLab": true,
+		"siteurl": "https://starrynmy.github.io/MY-website/",
+		"weight": 1,
+		"enabled": true,
+		"category": "AIGC"
+	},
+	{
+		"title": "DAI Zichen",
+		"imgurl": "https://saintcen.github.io/images/avatar-profile.jpg",
+		"desc": "Sa1ntCHEN",
+		"siteurl": "https://saintcen.github.io/archives/",
+		"weight": 1,
+		"enabled": true,
+		"category": "AIGC"
+	},
+	{
+		"title": "Matrix",
+		"imgurl": "/images/friends/matrix-mingzai.webp",
+		"desc": "Embodied AI",
+		"siteurl": "https://www.xiaohongshu.com/user/profile/62b9d7e9000000001501fcef",
+		"weight": 1,
+		"enabled": true,
+		"category": "Agents & Embodied AI"
+	},
+	{
+		"title": "ZHU Jiayu",
 		"imgurl": "https://sns-avatar-qc.xhscdn.com/avatar/1040g2jo31n1mchsjl86g49k5mcv1o1tiqibusq8",
 		"desc": "朱佳瑜",
+		"ourLab": true,
 		"siteurl": "https://www.xiaohongshu.com/user/profile/59413e1c6a6a6942134307b2",
 		"weight": 1,
 		"enabled": true,
-		"affiliations": [
-			"PolyU"
-		],
 		"category": "Art, Design & HCI"
 	},
 	{
-		"title": "Tian Ye",
+		"title": "YE Tian",
 		"imgurl": "https://owen718.github.io/profile/portrait_nvidia-shanghai-night.jpg",
 		"desc": "叶田",
 		"siteurl": "https://owen718.github.io/",
 		"weight": 1,
 		"enabled": true,
-		"affiliations": [
-			"HKUST-GZ"
-		],
 		"category": "Agents & Embodied AI"
 	},
 	{
-		"title": "Shitong Shao",
+		"title": "SHAO Shitong",
 		"imgurl": "https://shaoshitong.github.io/assets/img/shitong-shao-profile-800.webp",
 		"desc": "邵世通",
 		"siteurl": "https://shaoshitong.github.io/",
 		"weight": 1,
 		"enabled": true,
-		"affiliations": [
-			"HKUST-GZ"
-		],
 		"category": "AIGC"
 	},
 	{
-		"title": "Yingqing He",
-		"imgurl": "https://yingqinghe.github.io/myassets/mypic.jpg",
-		"desc": "何盈庆",
-		"siteurl": "https://yingqinghe.github.io/",
-		"weight": 1,
-		"enabled": true,
-		"affiliations": [
-			"HKUST"
-		],
-		"category": "AIGC"
-	},
-	{
-		"title": "Yazhou Xing",
-		"imgurl": "https://yazhouxing.lovable.app/assets/portrait-B9LxOUOS.jpg",
-		"desc": "邢亚洲",
-		"siteurl": "https://yazhouxing.lovable.app/",
-		"weight": 1,
-		"enabled": true,
-		"affiliations": [
-			"HKUST"
-		],
-		"category": "AIGC"
-	},
-	{
-		"title": "Zhicheng Zhang",
+		"title": "ZHANG Zhicheng",
 		"imgurl": "https://zzcheng.top/assets/img/profile.png",
 		"desc": "张知诚，非常好师兄",
 		"siteurl": "https://zzcheng.top",
 		"weight": 1,
 		"enabled": true,
-		"affiliations": [
-			"NKU"
-		],
 		"category": "AIGC"
 	},
 	{
-		"title": "liuxin29",
+		"title": "LIU Xin",
 		"imgurl": "https://xinliu29.github.io/images/xinliu.jpg",
 		"desc": "刘鑫",
 		"siteurl": "https://xinliu29.github.io/",
 		"weight": 1,
 		"enabled": true,
-		"affiliations": [
-			"NKU"
-		],
 		"category": "Visual Perception"
 	},
 	{
-		"title": "Shihao Zhou",
+		"title": "ZHOU Shihao",
 		"imgurl": "https://joshyzhou.github.io/images/rounded_self_shihaozhou.png",
 		"desc": "周世豪",
 		"siteurl": "https://joshyzhou.github.io/",
 		"weight": 1,
 		"enabled": true,
-		"affiliations": [
-			"NKU"
-		],
 		"category": "Visual Perception"
 	},
 	{
-		"title": "Pancheng Zhao",
+		"title": "ZHAO Pancheng",
 		"imgurl": "https://zhaopancheng.top/images/profile.jpg",
 		"desc": "赵攀诚",
 		"siteurl": "https://zhaopancheng.top/",
 		"weight": 1,
 		"enabled": true,
-		"affiliations": [
-			"NKU"
-		],
 		"category": "Visual Perception"
 	},
 	{
-		"title": "exped123",
+		"title": "JIA Guoli",
 		"imgurl": "https://exped1230.github.io/images/jgl.jpg",
 		"desc": "贾国力",
 		"siteurl": "https://exped1230.github.io/",
 		"weight": 1,
 		"enabled": true,
-		"affiliations": [
-			"NKU"
-		],
 		"category": "AIGC"
 	},
 	{
-		"title": "Changsong Wen",
+		"title": "WEN Changsong",
 		"imgurl": "https://downdric.github.io/self-photo.jpg",
 		"desc": "文长崧",
 		"siteurl": "https://downdric.github.io",
 		"weight": 1,
 		"enabled": true,
-		"affiliations": [
-			"NKU"
-		],
 		"category": "Visual Perception"
 	},
 	{
-		"title": "Weicheng Wang",
+		"title": "WANG Weicheng",
 		"imgurl": "https://avatars.githubusercontent.com/u/81733044?v=4",
 		"desc": "汪炜澄",
-		"siteurl": "https://github.com/wei-cheng777",
+		"siteurl": "https://wei-cheng777.github.io/",
 		"weight": 1,
 		"enabled": true,
-		"affiliations": [
-			"NKU"
-		],
 		"category": "AIGC"
 	},
 	{
-		"title": "Rong Qin",
+		"title": "QIN Rong",
 		"imgurl": "https://qinrong-nku.github.io/qr.jpg",
 		"desc": "秦荣",
 		"siteurl": "https://qinrong-nku.github.io/",
 		"weight": 1,
 		"enabled": true,
-		"affiliations": [
-			"NKU"
-		],
 		"category": "Visual Perception"
 	},
 	{
-		"title": "ZhaoChenxi-nku",
+		"title": "ZHAO Chenxi",
 		"imgurl": "https://avatars.githubusercontent.com/u/126676716?v=4",
 		"desc": "赵晨曦",
 		"siteurl": "https://github.com/ZhaoChenxi-nku",
 		"weight": 1,
 		"enabled": true,
-		"affiliations": [
-			"NKU"
-		],
 		"category": "Visual Perception"
 	},
 	{
-		"title": "Lishen Qu",
+		"title": "QU Lishen",
 		"imgurl": "https://qulishen.github.io/images/zipai.jpg",
 		"desc": "瞿立燊",
 		"siteurl": "https://qulishen.github.io/",
 		"weight": 1,
 		"enabled": true,
-		"affiliations": [
-			"NKU"
-		],
 		"category": "Visual Perception"
 	},
 	{
-		"title": "Yunheng Li",
+		"title": "LI Yunheng",
 		"imgurl": "https://lyhisme.github.io/images/bio/android-chrome-512x512.png",
 		"desc": "李运恒，非常好室友",
 		"siteurl": "https://lyhisme.github.io/",
 		"weight": 1,
 		"enabled": true,
-		"affiliations": [
-			"NKU"
-		],
 		"category": "Agents & Embodied AI"
 	},
 	{
-		"title": "Theoyu Blog",
+		"title": "OU Zeyu",
 		"imgurl": "https://theoyu.top/avatar.jpg",
 		"desc": "很有思考深度",
 		"siteurl": "https://theoyu.top/",
 		"weight": 1,
 		"enabled": true,
-		"affiliations": [
-			"CUMT"
-		],
 		"category": "Software & Security"
 	},
 	{
-		"title": "Chunyang Li",
+		"title": "LI Chunyang",
 		"imgurl": "https://lichunyang.top/images/self.jpg",
 		"desc": "秋月学姐~",
 		"siteurl": "http://lichunyang.top",
 		"weight": 1,
 		"enabled": true,
-		"affiliations": [
-			"CUMT"
-		],
 		"category": "Software & Security"
 	},
 	{
-		"title": "Tim's Blog",
+		"title": "Tim",
 		"imgurl": "https://www.zair.top/img/logo.png",
 		"desc": "20级大数据专业",
 		"siteurl": "https://www.zair.top/",
 		"weight": 1,
 		"enabled": true,
-		"affiliations": [
-			"CUMT"
-		],
 		"category": "Software & Security"
 	},
 	{
-		"title": "Hongkun Luo",
+		"title": "LUO Hongkun",
 		"imgurl": "https://files.seeusercontent.com/2026/03/28/r7Qr/logo.jpg",
 		"desc": "罗宏昆 20级测绘工程专业",
 		"siteurl": "https://luohongkun.top/scholar/",
 		"weight": 1,
 		"enabled": true,
-		"affiliations": [
-			"CUMT"
-		],
 		"category": "Agents & Embodied AI"
 	},
 	{
-		"title": "Chenglong Wu",
+		"title": "WU Chenglong",
 		"imgurl": "https://github.com/Orangon.png",
 		"desc": "武成龙 2019级地理信息科学专业",
 		"siteurl": "https://orangon.github.io/",
 		"weight": 1,
 		"enabled": true,
-		"affiliations": [
-			"CUMT"
-		],
 		"category": "Software & Security"
 	},
 	{
-		"title": "Zhicheng Deng",
+		"title": "DENG Zhicheng",
 		"imgurl": "https://avatars.githubusercontent.com/u/90995599?v=4",
 		"desc": "邓智城",
 		"siteurl": "https://dddddzc.github.io/",
 		"weight": 1,
 		"enabled": true,
-		"affiliations": [
-			"UESTC"
-		],
 		"category": "Software & Security"
 	},
 	{
-		"title": "Cailin Zhuang",
+		"title": "ZHUANG Cailin",
 		"imgurl": "https://github.com/journey-zhuang.png",
 		"desc": "庄才林",
 		"siteurl": "https://journey-zhuang.github.io/",
 		"weight": 1,
 		"enabled": true,
-		"affiliations": [
-			"FDU"
-		],
 		"category": "Art, Design & HCI"
 	},
 	{
-		"title": "Donghao Zhou",
+		"title": "ZHOU Donghao",
 		"imgurl": "https://avatars.githubusercontent.com/u/42346902?v=4",
 		"desc": "周冬豪",
 		"siteurl": "https://github.com/Correr-Zhou",
 		"weight": 1,
 		"enabled": true,
-		"affiliations": [
-			"CUHK"
-		],
 		"category": "AIGC"
 	},
 	{
-		"title": "Zikai Zhou",
+		"title": "ZHOU Zikai",
 		"imgurl": "https://klayand.github.io/images/profile.jpg",
 		"desc": "Generative AI",
 		"siteurl": "https://klayand.github.io/",
 		"weight": 1,
 		"enabled": true,
-		"affiliations": [
-			"HKUST-GZ"
-		],
 		"category": "AIGC"
 	},
 	{
-		"title": "Xiangpeng Yang",
+		"title": "YANG Xiangpeng",
 		"imgurl": "https://xiangpengyang.github.io/images/yxp.jpg",
 		"desc": "Video generation",
 		"siteurl": "https://xiangpengyang.github.io/",
 		"weight": 1,
 		"enabled": true,
-		"affiliations": [
-			"UTS"
-		],
 		"category": "AIGC"
 	},
 	{
-		"title": "Ji Xie",
+		"title": "XIE Ji",
 		"imgurl": "https://horizonwind2004.github.io/assets/images/profile.jpg",
 		"desc": "谢集",
 		"siteurl": "https://horizonwind2004.github.io/",
 		"weight": 1,
 		"enabled": true,
-		"affiliations": [
-			"CMU"
-		],
 		"category": "AIGC"
 	},
 	{
-		"title": "Sixiang Chen",
+		"title": "CHEN Sixiang",
 		"imgurl": "https://ephemeral182.github.io/csx5.jpg",
 		"desc": "陈思翔",
 		"siteurl": "https://ephemeral182.github.io/",
 		"weight": 1,
 		"enabled": true,
-		"affiliations": [
-			"HKUST-GZ"
-		],
 		"category": "AIGC"
 	},
 	{
-		"title": "Jingyu Lin",
+		"title": "LIN Jingyu",
 		"imgurl": "https://jonyond-lin.github.io/images/profile.jpg",
 		"desc": "林靖渝",
 		"siteurl": "https://jonyond-lin.github.io/",
 		"weight": 1,
 		"enabled": true,
-		"affiliations": [
-			"Monash"
-		],
 		"category": "AIGC"
 	},
 	{
-		"title": "Qi Shao",
+		"title": "SHAO Qi",
 		"imgurl": "/images/friends/qi-shao.jpg",
 		"desc": "邵琦",
 		"siteurl": "https://www.linkedin.com/in/qi-shao-312164307",
 		"weight": 1,
 		"enabled": true,
-		"affiliations": [
-			"Liverpool"
-		],
 		"category": "Agents & Embodied AI"
 	},
 	{
-		"title": "Aoran Wang",
-		"imgurl": "https://wang422003.github.io/assets/img/prof_pic.jpg",
+		"title": "WANG Aoran",
+		"imgurl": "https://wang422003.github.io/assets/img/profile-scholar.jpg",
 		"desc": "AI for scientific discovery",
 		"siteurl": "https://wang422003.github.io/",
 		"weight": 1,
 		"enabled": true,
-		"affiliations": [
-			"Shanghai AI Lab"
-		],
 		"category": "AI Foundations & Science"
 	},
 	{
-		"title": "Xinnan Dai",
+		"title": "DAI Xinnan",
 		"imgurl": "https://ddigimon.github.io/images/profile1.png",
-		"desc": "LLMs and graph reasoning",
+		"desc": "戴鸽",
 		"siteurl": "https://ddigimon.github.io/",
 		"weight": 1,
 		"enabled": true,
-		"affiliations": [
-			"MSU"
-		],
 		"category": "AI Foundations & Science"
 	},
 	{
-		"title": "Hongliang Zhang",
+		"title": "ZHANG Hongliang",
 		"imgurl": "https://zhang1hongliang.github.io/me.jpg",
 		"desc": "张宏亮",
 		"siteurl": "https://zhang1hongliang.github.io/",
 		"weight": 1,
 		"enabled": true,
-		"affiliations": [
-			"NJUST"
-		],
 		"category": "AI Foundations & Science"
 	},
 	{
-		"title": "Chen-Bin Feng",
+		"title": "FENG Chen-Bin",
 		"imgurl": "https://fcbfcb1998.github.io/pic/fcb2.jpg",
 		"desc": "Computer vision",
 		"siteurl": "https://fcbfcb1998.github.io/",
 		"weight": 1,
 		"enabled": true,
-		"affiliations": [
-			"UM"
-		],
 		"category": "Visual Perception"
 	},
 	{
-		"title": "Fangjian Liao",
+		"title": "LIAO Fangjian",
 		"imgurl": "/images/friends/fangjian-liao.jpg",
 		"desc": "廖芳建",
+		"ourLab": true,
 		"siteurl": "https://hk.linkedin.com/in/fangjian-liao",
 		"weight": 1,
 		"enabled": true,
-		"affiliations": [
-			"PolyU"
-		],
 		"category": "AIGC"
 	},
 	{
-		"title": "Minxing Luo",
-		"imgurl": "https://tony-lowe.github.io/media/authors/me_hu_d0fca67b86efe32b.jpg",
+		"title": "LUO Minxing",
+		"imgurl": "https://tony-lowe.github.io/media/authors/me_hu_720df538b1d85b18.webp",
 		"desc": "罗敏行",
 		"siteurl": "https://tony-lowe.github.io/",
 		"weight": 1,
 		"enabled": true,
-		"affiliations": [
-			"NKU"
-		],
 		"category": "AIGC"
 	},
 	{
-		"title": "Yue Ma",
-		"imgurl": "https://mayuelala.github.io/pic/my3.jpg",
-		"desc": "马跃",
-		"siteurl": "https://mayuelala.github.io/",
-		"weight": 1,
-		"enabled": true,
-		"affiliations": [
-			"HKUST"
-		],
-		"category": "AIGC"
-	},
-	{
-		"title": "Zhiqi Gao",
+		"title": "GAO Zhiqi",
 		"imgurl": "/images/friends/zhiqi-gao.jpg",
 		"desc": "高治淇",
 		"siteurl": "https://www.linkedin.com/in/zhiqi-gao-b06a2a253",
 		"weight": 1,
 		"enabled": true,
-		"affiliations": [
-			"CUHK-SZ"
-		],
 		"category": "Art, Design & HCI"
 	},
 	{
-		"title": "Jianpeng Xie",
+		"title": "XIE Jianpeng",
 		"imgurl": "https://scholar.googleusercontent.com/citations?view_op=medium_photo&user=BKfs8BEAAAAJ",
 		"desc": "谢建鹏",
 		"siteurl": "https://scholar.google.com.hk/citations?user=BKfs8BEAAAAJ",
 		"weight": 1,
 		"enabled": true,
-		"affiliations": [
-			"NKU"
-		],
 		"category": "Visual Perception"
 	},
 	{
-		"title": "Ziyu Liu",
+		"title": "LIU Ziyu",
 		"imgurl": "/images/friends/ziyu-liu.jpg",
 		"desc": "刘子瑜",
 		"siteurl": "https://www.linkedin.com/in/ziyumioliu",
 		"weight": 1,
 		"enabled": true,
-		"affiliations": [
-			"UPenn"
-		],
 		"category": "Art, Design & HCI"
 	},
 	{
-		"title": "Ziheng Ouyang",
+		"title": "OUYANG Ziheng",
 		"imgurl": "https://ouyangziheng.github.io/assets/img/avatar.png",
 		"desc": "欧阳子恒",
 		"siteurl": "https://ouyangziheng.github.io/",
-		"affiliations": [
-			"NKU"
-		],
 		"category": "AIGC",
 		"weight": 1,
 		"enabled": true

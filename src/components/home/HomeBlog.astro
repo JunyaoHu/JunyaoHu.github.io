@@ -1,0 +1,73 @@
+---
+import FormattedDate from '../FormattedDate.astro';
+import type { BlogEntry } from '../../utils/posts';
+
+interface Props {
+	posts: BlogEntry[];
+	title?: string;
+	moreHref?: string;
+}
+
+const { posts, title = 'Selected Posts', moreHref = '/blog' } = Astro.props;
+---
+
+<section class="home-section home-blog" id="blog">
+	<h2 class="home-section__title">
+		{title}
+		<a class="home-section__more" href={moreHref}>All posts</a>
+	</h2>
+	<ul class="home-blog__list">
+		{
+			posts.map((p) => (
+				<li class="home-blog__item">
+					<span class="home-blog__date">
+						<FormattedDate date={p.data.publishedDate} />
+					</span>
+					<a class="home-blog__title" href={`/blog/${p.id}/`}>
+						{p.data.title}
+					</a>
+				</li>
+			))
+		}
+	</ul>
+</section>
+
+<style>
+	.home-blog__list {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.home-blog__item {
+		display: grid;
+		grid-template-columns: 7.5rem minmax(0, 1fr);
+		column-gap: 0.5rem;
+		align-items: baseline;
+		padding: 0.45rem 0;
+		line-height: 1.45;
+		border-bottom: 1px solid rgba(var(--gray), 0.14);
+	}
+	.home-blog__item:last-child {
+		border-bottom: none;
+	}
+	.home-blog__date {
+		font-size: 0.8rem;
+		color: rgb(var(--gray));
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
+	.home-blog__title {
+		font-size: 0.9375rem;
+		color: rgb(var(--gray-dark));
+		text-decoration: none;
+	}
+	.home-blog__title:hover {
+		color: var(--link-hover-text);
+	}
+	@media (max-width: 560px) {
+		.home-blog__item {
+			grid-template-columns: minmax(0, 1fr);
+			row-gap: 0;
+		}
+	}
+</style>

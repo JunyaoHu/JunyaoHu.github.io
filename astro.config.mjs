@@ -36,6 +36,8 @@ const site_url = 'https://junyaohu.github.io';
 // https://astro.build/config
 export default defineConfig({
 	site: site_url,
+	// 主页曾短暂放在 /classic，保留旧链接
+	redirects: { '/classic': '/' },
 	integrations: [
 		galleryImagesIntegration(),
 		sitemap(),

@@ -20,16 +20,13 @@ const {
 ---
 
 <section class="home-section home-pubs" id="publications">
-	<h2 class="home-section__title">{title}</h2>
+	<h2 class="home-section__title">
+		{title}
+		{moreHref && <a class="home-section__more" href={moreHref}>All publications</a>}
+	</h2>
 	{
-		(moreHref || note) && (
+		note && (
 			<p class="home-pubs__intro">
-				{moreHref && (
-					<>
-						For full list, please go to <a href={moreHref}>{moreLabel}</a>.
-					</>
-				)}
-				{moreHref && note && <> </>}
 				{note && <>{note}</>}
 			</p>
 		)

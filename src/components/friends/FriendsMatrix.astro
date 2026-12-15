@@ -7,6 +7,7 @@ interface Props {
 }
 
 const { friends, categories } = Astro.props;
+const ourLabCount = friends.filter((f) => f.ourLab).length;
 
 ---
 
@@ -38,6 +39,22 @@ const { friends, categories } = Astro.props;
 		)
 	}
 
+	<div class="friends-sort" role="group" aria-label="Order">
+		<span class="friends-sort__label">Order</span>
+		<button type="button" class="friends-filter__btn" data-friends-sort="az" aria-pressed="false">A–Z</button>
+		<button type="button" class="friends-filter__btn friends-filter__btn--active" data-friends-sort="random" aria-pressed="true">Random</button>
+		{
+			ourLabCount > 0 && (
+				<>
+					<span class="friends-sort__sep" aria-hidden="true" />
+					<button type="button" class="friends-filter__btn" data-friends-lab aria-pressed="false">
+						Our Lab only ({ourLabCount})
+					</button>
+				</>
+			)
+		}
+	</div>
+
 	<ul class="friends-grid">
 		{
 			friends.map((f) => (
@@ -48,27 +65,27 @@ const { friends, categories } = Astro.props;
 						target="_blank"
 						rel="noopener noreferrer"
 						data-category={f.category}
+						data-our-lab={f.ourLab ? "1" : undefined}
 					>
-						<img
-							class="friends-card__avatar"
-							src={f.imgurl}
-							alt=""
-							width="72"
-							height="72"
-							loading="lazy"
-							decoding="async"
-							referrerpolicy="no-referrer"
-						/>
+						{/* 头像：没填或加载失败时，退回显示名字首字 */}
+						<span class="friends-card__avatar friends-card__avatar--fallback" aria-hidden="true">
+							{Array.from(f.title.trim())[0]?.toUpperCase()}
+							{f.imgurl && (
+								<img
+									src={f.imgurl}
+									alt=""
+									width="72"
+									height="72"
+									loading="lazy"
+									decoding="async"
+									referrerpolicy="no-referrer"
+									onerror="this.remove()"
+								/>
+							)}
+						</span>
 						<div class="friends-card__body">
 							<div class="friends-card__title">{f.title}</div>
 							<p class="friends-card__desc">{f.desc}</p>
-							{f.affiliations && f.affiliations.length > 0 && (
-								<div class="friends-card__affiliations">
-									{f.affiliations.map((affiliation) => (
-										<span class="friends-card__affiliation">{affiliation}</span>
-									))}
-								</div>
-							)}
 						</div>
 					</a>
 				</li>
@@ -80,48 +97,122 @@ const { friends, categories } = Astro.props;
 <script is:inline>
 	(function () {
 		document.querySelectorAll('[data-friends-matrix]').forEach(function (root) {
-			var filterRoot = root.querySelector('.friends-filter');
-			if (!filterRoot) return;
-			var buttons = filterRoot.querySelectorAll('[data-friends-filter]');
-			var cards = root.querySelectorAll('[data-friends-card]');
+			var grid = root.querySelector('.friends-grid');
+			var cards = Array.from(root.querySelectorAll('[data-friends-card]'));
+			var filterButtons = root.querySelectorAll('[data-friends-filter]');
+			var sortButtons = root.querySelectorAll('[data-friends-sort]');
+			var sortMode = 'random';
+			var currentCat = 'all';
+			var labOnly = false; // 「只看本实验室」是独立开关，和方向筛选叠加
+			var labButton = root.querySelector('[data-friends-lab]');
 
-			function setActive(activeBtn) {
+			function nameOf(li) {
+				var t = li.querySelector('.friends-card__title');
+				return t ? t.textContent.trim() : '';
+			}
+
+			// 排序：A–Z 按名字首字母；Random 每次打乱
+			function applyOrder() {
+				var ordered = cards.slice();
+				if (sortMode === 'az') {
+					ordered.sort(function (x, y) {
+						return nameOf(x).localeCompare(nameOf(y), 'en', { sensitivity: 'base' });
+					});
+				} else {
+					for (var i = ordered.length - 1; i > 0; i--) {
+						var j = Math.floor(Math.random() * (i + 1));
+						var temp = ordered[i];
+						ordered[i] = ordered[j];
+						ordered[j] = temp;
+					}
+				}
+				ordered.forEach(function (card) { grid.appendChild(card); });
+			}
+
+			function setPressed(buttons, activeBtn, attr) {
 				buttons.forEach(function (b) {
 					b.classList.toggle('friends-filter__btn--active', b === activeBtn);
-					b.setAttribute('aria-selected', b === activeBtn ? 'true' : 'false');
+					b.setAttribute(attr, b === activeBtn ? 'true' : 'false');
 				});
 			}
 
-			function shuffleCards() {
-				var grid = root.querySelector('.friends-grid');
-				var shuffled = Array.from(cards);
-				for (var i = shuffled.length - 1; i > 0; i--) {
-					var j = Math.floor(Math.random() * (i + 1));
-					var temp = shuffled[i];
-					shuffled[i] = shuffled[j];
-					shuffled[j] = temp;
+			// 括号里的数字跟着另一个条件变：方向按钮按「是否只看本实验室」计数，Our Lab 按当前方向计数
+			function setCount(btn, n) {
+				btn.textContent = btn.textContent.replace(/\(\d+\)\s*$/, '(' + n + ')');
+			}
+			function updateCounts() {
+				var info = cards.map(function (li) {
+					var a = li.querySelector('a[data-category]');
+					return {
+						category: a ? a.getAttribute('data-category') : '',
+						lab: !!a && a.hasAttribute('data-our-lab'),
+					};
+				});
+				filterButtons.forEach(function (btn) {
+					var cat = btn.getAttribute('data-friends-filter') || 'all';
+					var n = info.filter(function (c) {
+						return (cat === 'all' || c.category === cat) && (!labOnly || c.lab);
+					}).length;
+					setCount(btn, n);
+					// 没有人的方向变灰、不可点（当前选中的那个除外，否则无法切走）
+					btn.disabled = n === 0 && cat !== currentCat;
+				});
+				if (labButton) {
+					setCount(labButton, info.filter(function (c) {
+						return c.lab && (currentCat === 'all' || c.category === currentCat);
+					}).length);
 				}
-				shuffled.forEach(function (card) { grid.appendChild(card); });
 			}
 
 			function applyFilter(cat) {
 				cards.forEach(function (li) {
 					var a = li.querySelector('a[data-category]');
 					var category = a ? a.getAttribute('data-category') : '';
-					var show = cat === 'all' || category === cat;
+					var show =
+						(cat === 'all' || category === cat) &&
+						(!labOnly || (!!a && a.hasAttribute('data-our-lab')));
 					if (show) li.removeAttribute('hidden');
 					else li.setAttribute('hidden', '');
 				});
+				updateCounts();
 			}
 
-			buttons.forEach(function (btn) {
+			filterButtons.forEach(function (btn) {
 				btn.addEventListener('click', function () {
-					var cat = btn.getAttribute('data-friends-filter') || 'all';
-					setActive(btn);
-					applyFilter(cat);
-					shuffleCards();
+					setPressed(filterButtons, btn, 'aria-selected');
+					currentCat = btn.getAttribute('data-friends-filter') || 'all';
+					applyFilter(currentCat);
 				});
 			});
+
+			if (labButton) {
+				labButton.addEventListener('click', function () {
+					labOnly = !labOnly;
+					labButton.classList.toggle('friends-filter__btn--active', labOnly);
+					labButton.setAttribute('aria-pressed', labOnly ? 'true' : 'false');
+					// 打开后如果当前方向里没有本实验室的人，自动回到 All，避免停在空页面
+					if (labOnly && currentCat !== 'all') {
+						var any = cards.some(function (li) {
+							var a = li.querySelector('a[data-category]');
+							return a && a.hasAttribute('data-our-lab') && a.getAttribute('data-category') === currentCat;
+						});
+						if (!any) {
+							currentCat = 'all';
+							setPressed(filterButtons, root.querySelector('[data-friends-filter="all"]'), 'aria-selected');
+						}
+					}
+					applyFilter(currentCat);
+				});
+			}
+
+			sortButtons.forEach(function (btn) {
+				btn.addEventListener('click', function () {
+					sortMode = btn.getAttribute('data-friends-sort') === 'az' ? 'az' : 'random';
+					setPressed(sortButtons, btn, 'aria-pressed');
+					applyOrder();
+				});
+			});
+
 		});
 	})();
 </script>
@@ -139,7 +230,28 @@ const { friends, categories } = Astro.props;
 		margin-bottom: 1.25rem;
 	}
 
-	.friends-filter__btn {
+.friends-filter {
+		margin-bottom: 0.6rem;
+	}
+	.friends-sort {
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+		margin-bottom: 1.25rem;
+	}
+.friends-sort__sep {
+		width: 1px;
+		height: 1rem;
+		margin: 0 0.35rem;
+		background: rgba(var(--gray), 0.25);
+	}
+		.friends-sort__label {
+		margin-right: 0.15rem;
+		font-size: 0.75rem;
+		color: rgb(var(--gray));
+	}
+
+		.friends-filter__btn {
 		cursor: pointer;
 		border: 1px solid rgba(var(--gray), 0.14);
 		padding: 0.32em 0.78em;
@@ -156,7 +268,17 @@ const { friends, categories } = Astro.props;
 			border-color 0.16s ease;
 	}
 
-	.friends-filter__btn:hover {
+.friends-filter__btn:disabled {
+		cursor: default;
+		opacity: 0.4;
+	}
+	.friends-filter__btn:disabled:hover {
+		border-color: rgba(var(--gray), 0.14);
+		background: transparent;
+		color: rgb(var(--gray-dark));
+	}
+
+		.friends-filter__btn:hover {
 		border-color: rgba(var(--gray), 0.22);
 		background: color-mix(in oklch, rgb(var(--gray-light)) 96%, var(--accent) 4%);
 		color: rgb(var(--black));
@@ -175,13 +297,14 @@ const { friends, categories } = Astro.props;
 		color: color-mix(in oklch, var(--accent) 48%, rgb(var(--black)) 52%);
 	}
 
+	/* —— 头像墙：圆形头像 + 名字 + 灰色小字描述；悬停时头像放大 —— */
 	.friends-grid {
 		list-style: none;
 		margin: 0;
-		padding: 0;
+		padding: 0.5rem 0 0;
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 288px), 1fr));
-		gap: 0.85rem;
+		grid-template-columns: repeat(auto-fill, minmax(7.25rem, 1fr));
+		gap: 1.75rem 0.5rem;
 	}
 
 	.friends-grid__item[hidden] {
@@ -189,96 +312,107 @@ const { friends, categories } = Astro.props;
 	}
 
 	.friends-card {
-		--fc-bg: color-mix(in oklch, #fff 96%, rgb(var(--gray-light)) 4%);
-		--fc-edge: rgba(var(--gray), 0.09);
+		position: relative;
 		display: flex;
-		align-items: flex-start;
-		gap: 0.8rem;
-		height: 100%;
-		box-sizing: border-box;
-		padding: 1rem 1.1rem;
-		border-radius: 12px;
-		border: 1px solid var(--fc-edge);
-		background: var(--fc-bg);
+		flex-direction: column;
+		align-items: center;
+		text-align: center;
 		text-decoration: none;
 		color: inherit;
-		box-shadow:
-			0 1px 0 rgba(var(--black), 0.03),
-			0 8px 22px rgba(var(--gray), 0.05);
-		transition:
-			border-color 0.2s ease,
-			box-shadow 0.2s ease;
-	}
-
-	.friends-card:hover {
-		border-color: color-mix(in oklch, var(--accent) 18%, rgba(var(--gray), 0.12) 82%);
-		box-shadow:
-			0 2px 4px rgba(var(--black), 0.06),
-			0 8px 20px rgba(var(--gray), 0.13),
-			0 20px 48px rgba(var(--gray), 0.1);
 	}
 
 	.friends-card__avatar {
 		flex-shrink: 0;
-		width: 3.75rem;
-		height: 3.75rem;
-		border-radius: 10px;
-		object-fit: cover;
-		border: 1px solid rgba(var(--gray), 0.1);
+		width: 4.75rem;
+		height: 4.75rem;
+		border-radius: 50%;
+		border: 1px solid rgba(var(--gray), 0.14);
 		background: rgb(var(--gray-light));
-		box-shadow: 0 1px 2px rgba(var(--black), 0.04);
+		box-shadow: 0 1px 3px rgba(var(--black), 0.06);
+		transition:
+			transform 0.2s ease,
+			box-shadow 0.2s ease;
+	}
+
+	.friends-card:hover .friends-card__avatar,
+	.friends-card:focus-visible .friends-card__avatar {
+		transform: translateY(-3px) scale(1.08);
+		box-shadow:
+			0 0 0 3px color-mix(in oklch, var(--accent) 45%, transparent),
+			0 10px 22px rgba(var(--gray), 0.22);
+	}
+
+	.friends-card__avatar--fallback {
+		position: relative;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		overflow: hidden;
+		font-size: 1.6rem;
+		font-weight: 600;
+		line-height: 1;
+		color: rgb(var(--gray));
+	}
+/* 图片还在加载时不露出首字，只有图片缺失或加载失败（img 被移除）才显示 */
+	.friends-card__avatar--fallback:has(img) {
+		color: transparent;
+	}
+	.friends-card__avatar--fallback img {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
 	}
 
 	.friends-card__body {
 		min-width: 0;
-		flex: 1;
-		display: flex;
-		flex-direction: column;
-		gap: 0.22rem;
+		max-width: 100%;
+		margin-top: 0.6rem;
 	}
 
 	.friends-card__title {
-		font-size: 1rem;
-		font-weight: 700;
-		line-height: 1.28;
-		letter-spacing: -0.015em;
+		font-size: 0.875rem;
+		font-weight: 600;
+		line-height: 1.3;
 		color: rgb(var(--black));
+		overflow-wrap: anywhere;
 		transition: color 0.15s ease;
 	}
 
 	.friends-card:hover .friends-card__title {
-		color: color-mix(in oklch, var(--accent) 35%, rgb(var(--black)) 65%);
+		color: var(--link-text);
 	}
 
+	/* 描述：名字下面的一行灰色小字 */
 	.friends-card__desc {
-		margin: 0;
-		font-size: 0.8125rem;
-		line-height: 1.5;
+		margin: 0.15rem 0 0;
+		font-size: 0.72rem;
+		line-height: 1.4;
 		color: rgb(var(--gray));
+		overflow-wrap: anywhere;
 		display: -webkit-box;
 		-webkit-line-clamp: 2;
 		-webkit-box-orient: vertical;
 		overflow: hidden;
 	}
-
-
-	:global(.friends-card__affiliations) {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.3rem;
-		margin-top: 0.4rem;
+	.friends-card__desc:empty {
+		display: none;
 	}
 
-	:global(.friends-card__affiliation) {
-		display: inline-flex;
-		align-items: center;
-		font-size: 0.6875rem;
-		line-height: 1.4;
-		font-weight: 600;
-		padding: 0.2rem 0.45rem;
-		border-radius: 999px;
-		background: color-mix(in oklch, rgb(var(--gray-light)) 94%, var(--accent) 6%);
-		color: rgb(var(--gray));
-		border: 1px solid rgba(var(--gray), 0.08);
+	@media (max-width: 480px) {
+		.friends-grid {
+			grid-template-columns: repeat(auto-fill, minmax(5.75rem, 1fr));
+			gap: 1.4rem 0.4rem;
+		}
+		.friends-card__avatar {
+			width: 4rem;
+			height: 4rem;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.friends-card__avatar {
+			transition: none;
+		}
 	}
 </style>

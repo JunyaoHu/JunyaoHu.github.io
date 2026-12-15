@@ -1,0 +1,117 @@
+---
+import BaseHead from '../components/BaseHead.astro';
+import Footer from '../components/Footer.astro';
+import Header from '../components/Header.astro';
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<BaseHead title="Catnap" description="Roll the kitty home — a tiny 3D puzzle." />
+	</head>
+	<body>
+		<Header />
+		<main class="catnap-page">
+			<div id="catnap" data-active="1">
+				<div class="cat">
+					<div class="cat-head">
+						<span class="cat-title">🐱 roll the kitty home</span>
+						<button class="cat-new">Restart</button>
+					</div>
+					<div class="cat-stage"><canvas class="cat-cv"></canvas></div>
+					<div class="cat-pad">
+						<button data-d="U" aria-label="up">↑</button>
+						<div class="cat-row">
+							<button data-d="L" aria-label="left">←</button>
+							<button data-d="D" aria-label="down">↓</button>
+							<button data-d="R" aria-label="right">→</button>
+						</div>
+					</div>
+					<div class="cat-hint">
+						Roll the kitty from the blue bed to lie down in the pink one — mind the edges &amp; holes!
+						Arrow keys work too.
+					</div>
+					<div class="cat-msg"></div>
+				</div>
+			</div>
+		</main>
+		<Footer />
+		<script is:inline src="/scripts/catnap.js"></script>
+		<script is:inline>
+			gameMount({ el: document.getElementById('catnap') });
+		</script>
+	</body>
+</html>
+
+<style is:global>
+	/* 页面：卡片在视口里垂直居中；宽屏时左边棋盘、右边说明和按键，窄屏时上下堆叠 */
+	.catnap-page {
+		width: 100%;
+		max-width: 100%;
+		margin: 0 auto;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		place-items: center;
+		min-height: calc(100vh - var(--site-header-height) - 7rem);
+		padding: 1.5rem 1rem 2.5rem;
+		box-sizing: border-box;
+	}
+	#catnap {
+		width: min(100%, 460px);
+		border-radius: 20px;
+		overflow: hidden;
+		box-shadow: 0 1px 2px rgba(var(--gray), 12%), 0 12px 32px rgba(var(--gray), 16%);
+	}
+	/* ── Catnap (rolling-block game) ── */
+	.cat { display: flex; flex-direction: column; gap: 14px; padding: 16px 18px 18px; background: #fdf6ef; color: #9a8575; }
+	.cat-head { display: flex; align-items: center; justify-content: space-between; font-size: 13px; }
+	.cat-title { font-weight: 700; color: #c08a5e; }
+	.cat-new { font: inherit; font-weight: 700; cursor: pointer; color: #fff; background: #e7a977; border: 0; border-radius: 10px; padding: 6px 14px; }
+	.cat-new:hover { background: #dd9a63; }
+	.cat > * { flex-shrink: 0; }
+	.cat-stage { display: flex; justify-content: center; }
+	.cat-cv { width: min(100%, 420px, calc(100vh - 22rem)); min-width: 220px; aspect-ratio: 1 / 1; display: block; border-radius: 18px; background: radial-gradient(120% 90% at 50% 0%, #fff8ee 0%, #fbeee6 55%, #eef3e6 100%); }
+	.cat-pad { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+	.cat-row { display: flex; gap: 6px; }
+	.cat-pad button { font: inherit; font-size: 15px; cursor: pointer; width: 42px; height: 34px; border: 0; border-radius: 10px; background: #f0e0cf; color: #9a8575; }
+	.cat-pad button:hover { background: #e7d3bd; }
+	.cat-pad button:active { background: #e0c8ad; }
+	.cat-msg { min-height: 20px; }
+	.cat-win { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: #ffe6cb; border: 1px solid #f0c396; border-radius: 12px; padding: 10px 14px; font-size: 14px; color: #a06a3c; }
+	.cat-win b { color: #8a5526; }
+	.cat-win .dim { color: #c0936a; }
+	.cat-copy { font: inherit; font-weight: 700; cursor: pointer; color: #fff; background: #e7a977; border: 0; border-radius: 8px; padding: 6px 12px; }
+	.cat-copy:hover { background: #dd9a63; }
+	.cat-ok { color: #3b9c7a; font-weight: 700; }
+	.cat-hint { font-size: 12.5px; color: #bda792; text-align: center; }
+	@media (min-width: 700px) {
+		#catnap { width: min(100%, 620px); }
+		.cat { padding: 22px 26px 26px; }
+		.cat-cv { width: min(100%, calc(100vh - 24rem)); }
+	}
+	@media (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 5/4) {
+		#catnap { width: min(100%, 1160px); }
+		.cat {
+			display: grid;
+			grid-template-columns: auto minmax(300px, 1fr);
+			grid-template-rows: auto auto auto 1fr;
+			grid-template-areas: 'stage head' 'stage hint' 'stage pad' 'stage msg';
+			gap: 18px 32px;
+			padding: 28px;
+			align-items: start;
+		}
+		.cat-head { grid-area: head; font-size: 15px; }
+		.cat-stage { grid-area: stage; }
+		.cat-hint { grid-area: hint; text-align: left; font-size: 14px; line-height: 1.6; }
+		.cat-pad { grid-area: pad; align-items: flex-start; }
+		.cat-pad button { width: 52px; height: 42px; font-size: 17px; }
+		.cat-pad > button { margin-left: 58px; }
+		.cat-msg { grid-area: msg; }
+		.cat-cv { width: min(540px, 46vw, calc(100vh - 13rem)); }
+		/* 通关后按键和提示让位给留言 */
+		.cat.is-won .cat-pad, .cat.is-won .cat-hint { display: none; }
+		.cat.is-won { grid-template-areas: 'stage head' 'stage msg' 'stage msg' 'stage msg'; }
+	}
+	.cat-letter { display: block; }
+	.cat-letter-body { margin-top: 8px; white-space: pre-line; line-height: 1.7; }
+</style>
