@@ -11,7 +11,6 @@ import expressiveCode from "astro-expressive-code";
 import icon from "astro-icon";
 import rehypeAutolinkHeadings from "rehype-autolink-headings";
 import rehypeMermaid from 'rehype-mermaid';
-import rehypeComponents from "rehype-components";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import katex from "katex";
@@ -20,7 +19,7 @@ import remarkDirective from "remark-directive";
 import rehypeCallouts from "rehype-callouts";
 // import parseDirectiveNode from "remark-directive-rehype";
 import { parseDirectiveNode } from "./src/plugins/remark-directive-rehype.js";
-import { GithubCardComponent } from "./src/plugins/rehype-component-github-card.mjs";
+import rehypeRepoCard from "./src/plugins/rehype-repo-card.mjs";
 import { pluginLanguageBadge } from "expressive-code-language-badge"; /* Language Badge */
 import { pluginCollapsible } from "expressive-code-collapsible"; /* Collapsible */
 import mdx from '@astrojs/mdx';
@@ -112,14 +111,7 @@ export default defineConfig({
 				rehypeFigure,
 				// [rehypeExternalLinks, { siteUrl: site_url }],
 				// [rehypeEmailProtection, { method: "base64" }],
-				[
-					rehypeComponents,
-					{
-						components: {
-							github: GithubCardComponent,
-						},
-					},
-				],
+				rehypeRepoCard,
 				rehypeSpoiler,
 				[
 					rehypeAutolinkHeadings,

@@ -3,7 +3,6 @@ title: 书生大模型实战营-L0-Git基础知识
 publishedDate: 2024-09-30 10:00:02
 tags: [LLM]
 category: Self-Study
-category_bar: true
 ---
 
 # 本节任务要点

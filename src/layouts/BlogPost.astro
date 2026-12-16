@@ -29,8 +29,8 @@ type Props = CollectionEntry<'blog'>['data'] & {
 	translationHeadings?: TocHeading[];
 	prevPost?: PostNavInfo | null;
 	nextPost?: PostNavInfo | null;
-	/** 有译文时传入：译文的语言和标题；正文通过名为 translation 的 slot 传入 */
-	translation?: { lang: 'zh' | 'en'; title: string } | null;
+	/** 有译文时传入：译文的语言、标题和摘要；正文通过名为 translation 的 slot 传入 */
+	translation?: { lang: 'zh' | 'en'; title: string; description?: string } | null;
 };
 
 const {
@@ -53,14 +53,34 @@ const {
 } = Astro.props;
 
 const AUTHOR = 'Junyao Hu';
+/** 署名随正文语言显示：中文正文写中文名 */
+const AUTHOR_BY_LANG = { zh: '胡钧耀', en: AUTHOR } as const;
 
 // 目录只收二、三级标题；少于 3 条就不显示
 const tocOf = (hs: TocHeading[]) => {
 	// 标题文字末尾会带上锚点链接的「#」，这里去掉
 	const list = hs
 		.filter((h) => h.depth === 2 || h.depth === 3)
-		.map((h) => ({ ...h, text: h.text.replace(/\s*#\s*$/, '') }));
-	return list.length >= 3 ? list : [];
+		.map((h) => ({ ...h, text: h.text.replace(/\s*#\s*$/, ''), num: '' }));
+	if (list.length < 3) return [];
+	// 章节号：二级标题 1、2、3…，三级标题 1.1、1.2…
+	// 如果作者已经在标题里手写了编号（"1. xxx"、"一、xxx"、"第一章"），就不再重复加
+	const selfNumbered = list.some((h) => /^\s*(\d+(\.\d+)*[.、\s)）]|[一二三四五六七八九十]+[、.．]|第[一二三四五六七八九十\d]+[章节部分讲课])/.test(h.text));
+	if (!selfNumbered) {
+		let major = 0;
+		let minor = 0;
+		for (const h of list) {
+			if (h.depth === 2) {
+				major += 1;
+				minor = 0;
+				h.num = String(major);
+			} else {
+				minor += 1;
+				h.num = major > 0 ? `${major}.${minor}` : String(minor);
+			}
+		}
+	}
+	return list;
 };
 const toc = tocOf(headings);
 const translationToc = translation ? tocOf(translationHeadings) : [];
@@ -180,9 +200,25 @@ function tagDisplay(t: string) {
 				line-height: 1.4;
 				font-variant-numeric: tabular-nums;
 				color: rgb(var(--gray-dark));
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				gap: 0.15rem 0.55rem;
 			}
 			.post-header__updated {
+				font-weight: 400;
 				color: rgb(var(--gray));
+			}
+			/* 发布日期与更新日期之间的分隔点，两侧间距相等 */
+			.post-header__updated::before {
+				content: '';
+				display: inline-block;
+				vertical-align: middle;
+				margin-right: 0.55rem;
+				width: 3px;
+				height: 3px;
+				border-radius: 50%;
+				background: rgba(var(--gray), 0.6);
 			}
 
 			.post-header__title {
@@ -340,6 +376,12 @@ function tagDisplay(t: string) {
 				background: none;
 				text-decoration: none;
 			}
+			/* 目录章节号 */
+			.post-toc__num {
+				margin-right: 0.5em;
+				font-variant-numeric: tabular-nums;
+				opacity: 0.6;
+			}
 			main .post-toc-inline .post-toc-inline__link--sub {
 				padding-left: 1.5rem;
 				color: rgb(var(--gray));
@@ -371,8 +413,24 @@ function tagDisplay(t: string) {
 					flex-direction: column;
 					max-height: calc(100vh - 7rem);
 					overflow-y: auto;
+					overscroll-behavior: contain;
 					padding-left: 0.9rem;
 					border-left: 1px solid rgba(var(--gray), 0.22);
+					/* 目录很长时仍可滚动，但不显示滚动条；当前小节由脚本自动滚到可见位置 */
+					scrollbar-width: none;
+				}
+				.post-toc__nav::-webkit-scrollbar {
+					display: none;
+				}
+				/* 还能往上 / 往下滚时，对应一端渐隐，提示还有内容 */
+				.post-toc__nav.can-scroll-up {
+					mask-image: linear-gradient(to bottom, transparent, #000 2rem);
+				}
+				.post-toc__nav.can-scroll-down {
+					mask-image: linear-gradient(to top, transparent, #000 2rem);
+				}
+				.post-toc__nav.can-scroll-up.can-scroll-down {
+					mask-image: linear-gradient(to bottom, transparent, #000 2rem, #000 calc(100% - 2rem), transparent);
 				}
 				main .post-toc .post-toc__link {
 					margin: 0 0 0 calc(-0.9rem - 1px);
@@ -502,7 +560,7 @@ function tagDisplay(t: string) {
 								<FormattedDate date={publishedDate} />
 								{updatedDate && (
 									<span class="post-header__updated">
-										· Updated <FormattedDate date={updatedDate} />
+										Updated <FormattedDate date={updatedDate} />
 									</span>
 								)}
 							</p>
@@ -525,11 +583,27 @@ function tagDisplay(t: string) {
 								title
 							)}
 						</h1>
-						{description && description.trim() && <p class="post-header__lead">{description}</p>}
+						{translation?.description?.trim() ? (
+							<>
+								{description && description.trim() && (
+									<p class="post-header__lead" data-lang-pane={primaryLang}>{description}</p>
+								)}
+								<p class="post-header__lead" data-lang-pane={translation.lang}>{translation.description}</p>
+							</>
+						) : (
+							description && description.trim() && <p class="post-header__lead">{description}</p>
+						)}
 						<div class="post-header__byline">
 							<span class="post-header__author">
 								<Image class="post-header__avatar" src={avatarImage} alt="" width={80} height={80} />
-								<span>By {AUTHOR}</span>
+								{translation ? (
+									<>
+										<span data-lang-pane={primaryLang}>By {AUTHOR_BY_LANG[primaryLang]}</span>
+										<span data-lang-pane={translation.lang}>By {AUTHOR_BY_LANG[translation.lang]}</span>
+									</>
+								) : (
+									<span>By {AUTHOR_BY_LANG[primaryLang]}</span>
+								)}
 							</span>
 							{
 								tags && tags.length > 0 && (
@@ -573,6 +647,7 @@ function tagDisplay(t: string) {
 															class:list={['post-toc-inline__link', h.depth === 3 && 'post-toc-inline__link--sub']}
 															href={`#${h.slug}`}
 														>
+															{h.num && <span class="post-toc__num">{h.num}</span>}
 															{h.text}
 														</a>
 													))}
@@ -594,6 +669,7 @@ function tagDisplay(t: string) {
 												<nav class="post-toc__nav" data-lang-pane={lang}>
 													{list.map((h) => (
 														<a class:list={['post-toc__link', h.depth === 3 && 'post-toc__link--sub']} href={`#${h.slug}`}>
+															{h.num && <span class="post-toc__num">{h.num}</span>}
 															{h.text}
 														</a>
 													))}
@@ -643,6 +719,28 @@ function tagDisplay(t: string) {
 				});
 			});
 
+			// 正文里加载失败的图片（图床失效等）：换成统一的占位块，文案在 global.css 里按语言显示
+			const markMissing = (img: HTMLImageElement) => {
+				if (!img.isConnected || !img.closest('.prose')) return;
+				const box = document.createElement('span');
+				box.className = 'img-missing';
+				box.setAttribute('role', 'img');
+				box.setAttribute('aria-label', '原图已失效 / Image no longer available');
+				box.title = img.currentSrc || img.src;
+				img.replaceWith(box);
+			};
+			// error 事件不冒泡，用捕获阶段统一监听；脚本执行前就已经失败的图片再补扫一遍
+			document.addEventListener(
+				'error',
+				(e) => {
+					if (e.target instanceof HTMLImageElement) markMissing(e.target);
+				},
+				true,
+			);
+			for (const img of document.querySelectorAll<HTMLImageElement>('.prose img')) {
+				if (img.complete && img.naturalWidth === 0 && img.getAttribute('src')) markMissing(img);
+			}
+
 			// 目录（侧栏和悬浮面板共用）：高亮当前读到的小节
 			const links = [...document.querySelectorAll<HTMLAnchorElement>('.post-toc__link, .post-toc-inline__link')];
 			if (links.length) {
@@ -657,8 +755,33 @@ function tagDisplay(t: string) {
 						if (!target.offsetParent) continue; // 另一种语言的正文是隐藏的
 						if (target.getBoundingClientRect().top <= 120) current = target;
 					}
-					for (const { link, target } of pairs) link.classList.toggle('is-active', target === current);
+					for (const { link, target } of pairs) {
+						const active = target === current;
+						if (active && !link.classList.contains('is-active')) keepInView(link);
+						link.classList.toggle('is-active', active);
+					}
 				};
+
+				// 侧栏目录比屏幕高时：让当前小节保持在可见范围内，并在两端加渐隐
+				const sideNavs = [...document.querySelectorAll<HTMLElement>('.post-toc__nav')];
+				const updateFade = (nav: HTMLElement) => {
+					nav.classList.toggle('can-scroll-up', nav.scrollTop > 2);
+					nav.classList.toggle('can-scroll-down', nav.scrollTop + nav.clientHeight < nav.scrollHeight - 2);
+				};
+				function keepInView(link: HTMLElement) {
+					const nav = link.closest<HTMLElement>('.post-toc__nav');
+					if (!nav || nav.scrollHeight <= nav.clientHeight) return;
+					const margin = 56;
+					const top = link.getBoundingClientRect().top - nav.getBoundingClientRect().top + nav.scrollTop;
+					if (top < nav.scrollTop + margin) nav.scrollTop = top - margin;
+					else if (top + link.offsetHeight > nav.scrollTop + nav.clientHeight - margin)
+						nav.scrollTop = top + link.offsetHeight - nav.clientHeight + margin;
+				}
+				for (const nav of sideNavs) {
+					nav.addEventListener('scroll', () => updateFade(nav), { passive: true });
+					updateFade(nav);
+				}
+				window.addEventListener('resize', () => sideNavs.forEach(updateFade), { passive: true });
 				window.addEventListener(
 					'scroll',
 					() => {

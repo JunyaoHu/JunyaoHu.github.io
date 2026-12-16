@@ -304,7 +304,7 @@ a:focus-visible {
 }
 
 /* 主内容区：悬停极浅底色；排除图标格、论文 pill、作者链、标题锚点、以图为首的卡片链等 */
-main a:not(.home-hero__social-link, .paper-card__link, .paper-card__author-link, .anchor, .card-github, .friends-card):not(:has(> img)) {
+main a:not(.home-hero__social-link, .paper-card__link, .paper-card__author-link, .anchor, .repo-card, .friends-card):not(:has(> img)) {
 	padding: 0.1em 0.22em;
 	margin: -0.1em -0.22em;
 	border-radius: 0.22em;
@@ -312,7 +312,7 @@ main a:not(.home-hero__social-link, .paper-card__link, .paper-card__author-link,
 	-webkit-box-decoration-break: clone;
 }
 
-main a:not(.home-hero__social-link, .paper-card__link, .paper-card__author-link, .anchor, .friends-card):not(:has(> img)):hover {
+main a:not(.home-hero__social-link, .paper-card__link, .paper-card__author-link, .anchor, .repo-card, .friends-card):not(:has(> img)):hover {
 	background-color: var(--link-hover-bg);
 }
 
@@ -907,4 +907,162 @@ hr {
 
 .friends-application-guide button.friends-copy-btn.friends-copy-btn--copied .friends-copy-btn__icon--success {
 	display: block;
+}
+
+/* GitHub 仓库卡片（由 src/plugins/rehype-repo-card.mjs 在构建时生成） */
+a.repo-card {
+	--repo-card-bg: color-mix(in oklch, #fff 96%, rgb(var(--gray-light)) 4%);
+	--repo-card-edge: rgba(var(--gray), 0.16);
+	display: flex;
+	flex-direction: column;
+	gap: 0.45rem;
+	margin: 1.25rem 0;
+	padding: 0.95rem 1.15rem 1rem;
+	border: 1px solid var(--repo-card-edge);
+	border-radius: 0.75rem;
+	background: var(--repo-card-bg);
+	color: rgb(var(--gray-dark));
+	text-decoration: none;
+	line-height: 1.5;
+	transition:
+		border-color 0.2s ease,
+		box-shadow 0.2s ease,
+		transform 0.2s ease;
+}
+a.repo-card:hover {
+	border-color: color-mix(in oklch, var(--accent) 45%, transparent);
+	background: var(--repo-card-bg);
+	box-shadow:
+		0 1px 0 rgba(var(--black), 0.03),
+		0 8px 24px rgba(var(--gray), 0.12);
+}
+a.repo-card:active {
+	transform: scale(0.995);
+}
+.repo-card__head {
+	display: flex;
+	align-items: center;
+	gap: 0.55rem;
+	min-width: 0;
+}
+.repo-card__icon {
+	flex: none;
+	color: rgb(var(--gray));
+}
+.repo-card__name {
+	flex: 1;
+	min-width: 0;
+	font-size: 1rem;
+	overflow-wrap: anywhere;
+}
+.repo-card__owner {
+	color: rgb(var(--gray));
+}
+.repo-card__slash {
+	margin: 0 0.3em;
+	color: rgba(var(--gray), 0.55);
+}
+.repo-card__repo {
+	font-weight: 650;
+	color: rgb(var(--black));
+	transition: color 0.2s ease;
+}
+.repo-card__arrow {
+	flex: none;
+	color: rgba(var(--gray), 0.6);
+	transition:
+		color 0.2s ease,
+		transform 0.2s ease;
+}
+a.repo-card:hover .repo-card__repo {
+	color: var(--accent);
+}
+a.repo-card:hover .repo-card__arrow {
+	color: var(--accent);
+	transform: translate(2px, -2px);
+}
+.repo-card__desc {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+	overflow: hidden;
+	font-size: 0.9rem;
+	color: rgb(var(--gray));
+}
+.repo-card__meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.3rem 1.1rem;
+	margin-top: 0.15rem;
+	font-size: 0.8rem;
+	color: rgb(var(--gray));
+	font-variant-numeric: tabular-nums;
+}
+.repo-card__meta-item {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+}
+.repo-card__meta-item svg {
+	width: 0.9rem;
+	height: 0.9rem;
+	opacity: 0.8;
+}
+.repo-card__lang-dot {
+	width: 0.65rem;
+	height: 0.65rem;
+	border-radius: 50%;
+	box-shadow: inset 0 0 0 1px rgba(var(--black), 0.08);
+}
+.repo-card__badge {
+	padding: 0.05rem 0.45rem;
+	border: 1px solid var(--repo-card-edge);
+	border-radius: 999px;
+	font-size: 0.72rem;
+}
+.repo-card-error {
+	color: #b42318;
+	font-size: 0.9rem;
+}
+
+/* 失效图片占位（由 BlogPost.astro 里的脚本在图片加载失败时换上） */
+.img-missing {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 0.6rem;
+	box-sizing: border-box;
+	width: min(100%, 26rem);
+	min-height: 8.5rem;
+	margin: 0.5rem auto;
+	padding: 1.25rem 1rem;
+	border: 1px dashed rgba(var(--gray), 0.35);
+	border-radius: 0.75rem;
+	background: repeating-linear-gradient(
+		-45deg,
+		rgba(var(--gray-light), 0.35) 0 10px,
+		rgba(var(--gray-light), 0.6) 10px 20px
+	);
+	color: rgb(var(--gray));
+	font-size: 0.85rem;
+	line-height: 1.4;
+	text-align: center;
+}
+.img-missing::before {
+	content: '';
+	width: 1.75rem;
+	height: 1.75rem;
+	background: currentColor;
+	opacity: 0.7;
+	/* 图标：带斜线的图片 */
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 3l18 18'/%3E%3Cpath d='M9.5 5H19a2 2 0 0 1 2 2v9.5'/%3E%3Cpath d='M19 19H5a2 2 0 0 1-2-2V7a2 2 0 0 1 .6-1.4'/%3E%3Cpath d='M3 16l4.5-4.5L12 16'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.img-missing::after {
+	content: '原图已失效';
+}
+html[data-post-lang='en'] .img-missing::after {
+	content: 'Original image is no longer available';
 }

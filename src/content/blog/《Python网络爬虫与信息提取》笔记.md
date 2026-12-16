@@ -1,5 +1,5 @@
 ---
-title: Python网络爬虫
+title: 《Python网络爬虫与信息提取》笔记
 slug: note-python-crawling
 publishedDate: 2022-02-06 20:00:00
 tags: [Python, Web Scraping]

@@ -1,5 +1,5 @@
 ---
-title: Python数据分析与展示
+title: 《Python数据分析与展示》笔记
 slug: note-python-data
 publishedDate: 2022-02-09 10:00:00
 tags: [Python, Data Analysis]

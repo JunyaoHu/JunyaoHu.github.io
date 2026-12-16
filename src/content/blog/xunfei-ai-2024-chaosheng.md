@@ -1,8 +1,8 @@
 ---
 title: 讯飞2024AI开发者大赛|基于超声数据的多病种疾病预测挑战赛上分记录
 publishedDate: 2024-08-21 14:00:00
-tag: [AI算法竞赛]
-category: Course Notes
+tags: [Machine Learning, Competition]
+category: Projects
 ---
 
 # 记录
