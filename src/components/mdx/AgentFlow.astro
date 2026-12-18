@@ -1,0 +1,535 @@
+---
+/**
+ * Agent 数据流交互图（mdx 复杂交互模板）
+ * 场景：用户问「明天东京要带伞吗？」，一次完整的 Function Calling + MCP 往返。
+ * 交互：
+ * - 上一步 / 下一步 / 自动播放，进度条拖动，时间线小圆点直接跳转
+ * - 每一步有数据包沿连线移动，相关节点和连线高亮，其余变淡
+ * - 右侧面板显示这一步的说明和实际传递的数据（JSON）
+ * - 鼠标悬浮节点：显示组件职责，并高亮与它相连的线
+ * - 键盘：聚焦图后用 ← → 切换步骤，空格播放 / 暂停
+ * 同一页中英两份正文各渲染一个实例，脚本按实例分别初始化。
+ */
+interface Props {
+	lang?: 'zh' | 'en';
+}
+const { lang = 'zh' } = Astro.props;
+
+type NodeId = 'user' | 'host' | 'llm' | 'store' | 'client' | 'server' | 'api';
+
+const nodes: { id: NodeId; x: number; y: number }[] = [
+	{ id: 'user', x: 85, y: 200 },
+	{ id: 'host', x: 260, y: 200 },
+	{ id: 'llm', x: 260, y: 60 },
+	{ id: 'store', x: 260, y: 340 },
+	{ id: 'client', x: 450, y: 200 },
+	{ id: 'server', x: 625, y: 200 },
+	{ id: 'api', x: 625, y: 340 },
+];
+const edges: [NodeId, NodeId][] = [
+	['user', 'host'],
+	['host', 'llm'],
+	['host', 'store'],
+	['host', 'client'],
+	['client', 'server'],
+	['server', 'api'],
+];
+
+const I18N = {
+	zh: {
+		names: {
+			user: '用户',
+			host: 'Host · Harness',
+			llm: 'LLM',
+			store: '状态存储',
+			client: 'MCP Client',
+			server: 'MCP Server',
+			api: '天气 API',
+		},
+		roles: {
+			user: '提出任务，接收最终回答。',
+			host: '宿主程序：组织上下文、分发工具调用、管预算和检查点。模型本身不直接执行任何动作。',
+			llm: '只负责「想」：读上下文，输出文本或结构化的工具调用请求。',
+			store: '持久化的任务状态：历史消息、进度、预算。会话结束后仍保留。',
+			client: '在 Host 里，负责按 MCP 协议发现工具、发送请求。',
+			server: '把一个外部能力包装成符合 MCP 的工具服务，可被不同应用复用。',
+			api: '真正干活的外部系统，这里是天气预报接口。',
+		},
+		ui: { prev: '上一步', next: '下一步', play: '▶ 自动播放', pause: '❚❚ 暂停', step: '步骤', payload: '传递的数据', hint: '悬浮节点看职责；← → 切换步骤，空格播放。' },
+		steps: [
+			{ path: ['user', 'host'], title: '用户提问', text: '用户把任务交给 Host。此时模型还没有参与。', payload: { role: 'user', content: '明天东京要带伞吗？' } },
+			{ path: ['store', 'host'], title: '恢复状态', text: 'Harness 先从状态存储读出历史和剩余预算，决定这一轮能用多少次工具调用。', payload: { history: 3, budget: { max_rounds: 8, used: 0 } } },
+			{ path: ['host', 'client', 'server'], title: '发现工具', text: 'MCP Client 向 Server 发 tools/list，询问它能提供哪些工具。', payload: { jsonrpc: '2.0', method: 'tools/list' } },
+			{ path: ['server', 'client', 'host'], title: '返回工具定义', text: 'Server 返回工具名、用途和参数结构。Host 把它转换成模型能看懂的工具描述。', payload: { name: 'get_forecast', description: '查询某城市某天的天气预报', inputSchema: { city: 'string', date: 'string' } } },
+			{ path: ['host', 'llm'], title: '请求模型', text: 'Host 把系统提示、历史、用户问题和工具描述一起发给模型。', payload: { messages: ['system', '…history', 'user'], tools: ['get_forecast'] } },
+			{ path: ['llm', 'host'], title: '模型提出工具调用', text: '模型没有直接回答，而是输出一个结构化请求。注意：这只是「请求」，还没有执行。', payload: { tool_call: { id: 'call_1', name: 'get_forecast', arguments: { city: 'Tokyo', date: 'tomorrow' } } } },
+			{ path: ['host', 'client', 'server', 'api'], title: '执行工具', text: 'Host 校验参数后，经 MCP 发 tools/call，Server 再去调用真实的天气 API。', payload: { jsonrpc: '2.0', method: 'tools/call', params: { name: 'get_forecast', arguments: { city: 'Tokyo', date: 'tomorrow' } } } },
+			{ path: ['api', 'server', 'client', 'host'], title: '结果返回', text: '结果沿原路返回 Host。', payload: { content: [{ type: 'text', text: '小雨，降水概率 70%' }] } },
+			{ path: ['host', 'llm'], title: '把结果交回模型', text: 'Host 按调用 ID 把结果放回上下文，避免多个调用时结果对错号。', payload: { role: 'tool', tool_call_id: 'call_1', content: '小雨，降水概率 70%' } },
+			{ path: ['llm', 'host'], title: '模型给出最终回答', text: '这次没有新的工具调用，循环结束。', payload: { role: 'assistant', content: '明天东京降水概率 70%，建议带伞。' } },
+			{ path: ['host', 'store'], title: '保存检查点', text: 'Harness 把这一轮的消息和预算消耗写回存储，下次会话可以接着做。', payload: { checkpoint: 'turn_4', budget: { used: 1 } } },
+			{ path: ['host', 'user'], title: '回复用户', text: '用户只看到最后一句回答，中间的所有往返都由 Host 组织。', payload: { content: '明天东京降水概率 70%，建议带伞。' } },
+		],
+	},
+	en: {
+		names: {
+			user: 'User',
+			host: 'Host · Harness',
+			llm: 'LLM',
+			store: 'State store',
+			client: 'MCP Client',
+			server: 'MCP Server',
+			api: 'Weather API',
+		},
+		roles: {
+			user: 'Gives the task and receives the final answer.',
+			host: 'The host program: builds the context, dispatches tool calls, tracks budget and checkpoints. The model itself never executes anything.',
+			llm: 'Only "thinks": reads the context and outputs text or a structured tool-call request.',
+			store: 'Persistent task state: message history, progress, budget. It survives after the session ends.',
+			client: 'Lives inside the host; discovers tools and sends requests over MCP.',
+			server: 'Wraps an external capability as an MCP tool service that different apps can reuse.',
+			api: 'The external system that does the real work — here, a weather forecast endpoint.',
+		},
+		ui: { prev: 'Prev', next: 'Next', play: '▶ Autoplay', pause: '❚❚ Pause', step: 'Step', payload: 'Data passed', hint: 'Hover a node for its role; ← → to step, Space to play.' },
+		steps: [
+			{ path: ['user', 'host'], title: 'User asks', text: 'The user hands the task to the host. The model is not involved yet.', payload: { role: 'user', content: 'Do I need an umbrella in Tokyo tomorrow?' } },
+			{ path: ['store', 'host'], title: 'Restore state', text: 'The harness first reads history and remaining budget from the state store, deciding how many tool calls this turn may use.', payload: { history: 3, budget: { max_rounds: 8, used: 0 } } },
+			{ path: ['host', 'client', 'server'], title: 'Discover tools', text: 'The MCP client sends tools/list to the server, asking what tools it offers.', payload: { jsonrpc: '2.0', method: 'tools/list' } },
+			{ path: ['server', 'client', 'host'], title: 'Tool definitions', text: 'The server returns tool names, purposes and parameter schemas. The host converts them into tool descriptions the model understands.', payload: { name: 'get_forecast', description: 'Weather forecast for a city on a date', inputSchema: { city: 'string', date: 'string' } } },
+			{ path: ['host', 'llm'], title: 'Call the model', text: 'The host sends the system prompt, history, user question and tool descriptions to the model.', payload: { messages: ['system', '…history', 'user'], tools: ['get_forecast'] } },
+			{ path: ['llm', 'host'], title: 'Model requests a tool', text: 'Instead of answering, the model emits a structured request. Note: this is only a request; nothing has run yet.', payload: { tool_call: { id: 'call_1', name: 'get_forecast', arguments: { city: 'Tokyo', date: 'tomorrow' } } } },
+			{ path: ['host', 'client', 'server', 'api'], title: 'Execute the tool', text: 'After validating the arguments, the host sends tools/call over MCP; the server then calls the real weather API.', payload: { jsonrpc: '2.0', method: 'tools/call', params: { name: 'get_forecast', arguments: { city: 'Tokyo', date: 'tomorrow' } } } },
+			{ path: ['api', 'server', 'client', 'host'], title: 'Result comes back', text: 'The result travels back to the host along the same route.', payload: { content: [{ type: 'text', text: 'Light rain, 70% chance of precipitation' }] } },
+			{ path: ['host', 'llm'], title: 'Result back to the model', text: 'The host attaches the result by call ID, so results never get mixed up when there are several calls.', payload: { role: 'tool', tool_call_id: 'call_1', content: 'Light rain, 70% chance of precipitation' } },
+			{ path: ['llm', 'host'], title: 'Final answer', text: 'No new tool call this time, so the loop ends.', payload: { role: 'assistant', content: '70% chance of rain in Tokyo tomorrow — take an umbrella.' } },
+			{ path: ['host', 'store'], title: 'Save a checkpoint', text: 'The harness writes this turn\u2019s messages and budget usage back to the store, so the next session can resume.', payload: { checkpoint: 'turn_4', budget: { used: 1 } } },
+			{ path: ['host', 'user'], title: 'Reply to the user', text: 'The user only sees the last sentence; every round trip in between was orchestrated by the host.', payload: { content: '70% chance of rain in Tokyo tomorrow — take an umbrella.' } },
+		],
+	},
+}[lang];
+
+const pos = Object.fromEntries(nodes.map((n) => [n.id, { x: n.x, y: n.y }]));
+const W = 150;
+const H = 46;
+const data = { pos, steps: I18N.steps, ui: I18N.ui };
+---
+
+<figure class="agent-flow not-prose" data-agent-flow data-flow={JSON.stringify(data)} tabindex="0" aria-label={I18N.ui.hint}>
+	<div class="af-grid">
+		<div class="af-stage">
+			<svg viewBox="0 20 710 380" role="img">
+				<g class="af-edges">
+					{edges.map(([a, b]) => (
+						<line
+							data-edge={`${a}|${b}`}
+							x1={pos[a].x}
+							y1={pos[a].y}
+							x2={pos[b].x}
+							y2={pos[b].y}
+						></line>
+					))}
+				</g>
+				{nodes.map((n) => (
+					<g class="af-node" data-node={n.id} data-role={I18N.roles[n.id]}>
+						<rect x={n.x - W / 2} y={n.y - H / 2} width={W} height={H} rx="10"></rect>
+						<text x={n.x} y={n.y + 5} text-anchor="middle">{I18N.names[n.id]}</text>
+					</g>
+				))}
+				<circle class="af-packet" r="9" cx="-20" cy="-20"></circle>
+			</svg>
+			<div class="af-tip" role="tooltip" hidden></div>
+		</div>
+
+		<div class="af-panel">
+			<div class="af-count"><span class="af-step-label">{I18N.ui.step}</span> <b class="af-n">1</b> / {I18N.steps.length}</div>
+			<h4 class="af-title"></h4>
+			<p class="af-text"></p>
+			<div class="af-payload-label">{I18N.ui.payload}</div>
+			<pre class="af-payload"><code></code></pre>
+		</div>
+	</div>
+
+	<div class="af-controls">
+		<button type="button" class="af-btn af-prev">{I18N.ui.prev}</button>
+		<button type="button" class="af-btn af-play">{I18N.ui.play}</button>
+		<button type="button" class="af-btn af-next">{I18N.ui.next}</button>
+		<input class="af-range" type="range" min="0" max={I18N.steps.length - 1} value="0" aria-label={I18N.ui.step} />
+	</div>
+	<ol class="af-timeline">
+		{I18N.steps.map((s, i) => (
+			<li><button type="button" data-goto={i} title={s.title}>{i + 1}</button></li>
+		))}
+	</ol>
+	<figcaption class="af-hint">{I18N.ui.hint}</figcaption>
+</figure>
+
+<style>
+	.agent-flow {
+		margin: 1.75rem 0;
+		padding: 1rem;
+		border: 1px solid rgba(var(--gray), 0.18);
+		border-radius: 12px;
+		background: color-mix(in oklch, #fff 96%, rgb(var(--gray-light)) 4%);
+		outline: none;
+	}
+	.agent-flow:focus-visible {
+		box-shadow: 0 0 0 2px color-mix(in oklch, var(--accent) 45%, transparent);
+	}
+	.af-grid {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0.75rem;
+	}
+	.af-stage {
+		position: relative;
+	}
+	svg {
+		display: block;
+		width: 100%;
+		height: auto;
+	}
+	.af-edges line {
+		stroke: rgba(var(--gray), 0.35);
+		stroke-width: 2;
+		transition: stroke 0.25s, stroke-width 0.25s, opacity 0.25s;
+	}
+	.af-edges line.is-active {
+		stroke: var(--accent);
+		stroke-width: 3;
+	}
+	.af-edges line.is-hover {
+		stroke: color-mix(in oklch, var(--accent) 55%, rgb(var(--gray)) 45%);
+		stroke-width: 3;
+	}
+	.af-node {
+		cursor: default;
+		transition: opacity 0.25s;
+	}
+	.af-node rect {
+		fill: #fff;
+		stroke: rgba(var(--gray), 0.45);
+		stroke-width: 1.5;
+		transition: fill 0.25s, stroke 0.25s;
+	}
+	.af-node text {
+		font-size: 17px;
+		font-weight: 500;
+		fill: rgb(var(--gray-dark));
+		pointer-events: none;
+	}
+	.af-node.is-active rect {
+		fill: color-mix(in oklch, var(--accent) 12%, #fff 88%);
+		stroke: var(--accent);
+		stroke-width: 2.25;
+	}
+	.af-node.is-dim,
+	.af-edges line.is-dim {
+		opacity: 0.35;
+	}
+	.af-node:hover {
+		opacity: 1;
+	}
+	.af-node:hover rect {
+		stroke: var(--accent);
+	}
+	.af-packet {
+		fill: var(--accent);
+		stroke: #fff;
+		stroke-width: 2;
+		filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.25));
+		opacity: 0;
+		transition: opacity 0.3s;
+	}
+	.af-packet.is-moving {
+		opacity: 1;
+	}
+	.af-tip {
+		position: absolute;
+		max-width: 16rem;
+		padding: 0.45rem 0.65rem;
+		border-radius: 8px;
+		background: rgb(var(--gray-dark));
+		color: #fff;
+		font-size: 0.78rem;
+		line-height: 1.45;
+		pointer-events: none;
+		transform: translate(-50%, calc(-100% - 10px));
+		z-index: 10;
+	}
+	.af-panel {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+		grid-template-areas:
+			'count label'
+			'title payload'
+			'text payload';
+		grid-template-rows: auto auto 1fr;
+		column-gap: 1rem;
+		min-width: 0;
+		font-size: 0.88rem;
+		border-top: 1px solid rgba(var(--gray), 0.15);
+		padding-top: 0.75rem;
+	}
+	.af-count { grid-area: count; }
+	.af-title { grid-area: title; }
+	.af-text { grid-area: text; }
+	.af-payload-label { grid-area: label; }
+	.af-payload { grid-area: payload; }
+	@media (max-width: 560px) {
+		.af-panel {
+			grid-template-columns: minmax(0, 1fr);
+			grid-template-areas: 'count' 'title' 'text' 'label' 'payload';
+		}
+	}
+	.af-count {
+		color: rgb(var(--gray));
+		font-size: 0.8rem;
+	}
+	.af-title {
+		margin: 0.2rem 0 0.35rem;
+		font-size: 1.05rem;
+		color: rgb(var(--gray-dark));
+	}
+	.af-text {
+		margin: 0 0 0.6rem;
+		color: rgb(var(--gray-dark));
+		line-height: 1.55;
+		min-height: 3.2em;
+	}
+	.af-payload-label {
+		font-size: 0.75rem;
+		color: rgb(var(--gray));
+		margin-bottom: 0.25rem;
+	}
+	.af-payload {
+		margin: 0;
+		padding: 0.6rem 0.7rem;
+		border-radius: 8px;
+		background: rgb(var(--gray-dark));
+		color: #e8eef0;
+		font-family: var(--font-mono);
+		font-size: 0.74rem;
+		line-height: 1.5;
+		white-space: pre-wrap;
+		word-break: break-word;
+		flex: 1;
+		min-height: 7rem;
+	}
+	.af-controls {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		margin-top: 0.85rem;
+		flex-wrap: wrap;
+	}
+	.af-btn {
+		padding: 0.3rem 0.8rem;
+		border: 1px solid var(--accent);
+		border-radius: 999px;
+		background: transparent;
+		color: var(--accent);
+		font-size: 0.82rem;
+		cursor: pointer;
+	}
+	.af-btn:disabled {
+		opacity: 0.4;
+		cursor: default;
+	}
+	.af-play.is-playing {
+		background: var(--accent);
+		color: #fff;
+	}
+	.af-range {
+		flex: 1 1 8rem;
+		accent-color: var(--accent);
+	}
+	.af-timeline {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.3rem;
+		margin: 0.6rem 0 0;
+		padding: 0;
+		list-style: none;
+	}
+	.af-timeline li {
+		margin: 0;
+	}
+	.af-timeline button {
+		width: 1.7rem;
+		height: 1.7rem;
+		border-radius: 50%;
+		border: 1px solid rgba(var(--gray), 0.35);
+		background: #fff;
+		color: rgb(var(--gray));
+		font-size: 0.72rem;
+		cursor: pointer;
+		transition: background 0.2s, color 0.2s, border-color 0.2s;
+	}
+	.af-timeline button.is-done {
+		border-color: color-mix(in oklch, var(--accent) 50%, #fff 50%);
+		color: var(--accent);
+	}
+	.af-timeline button.is-current {
+		background: var(--accent);
+		border-color: var(--accent);
+		color: #fff;
+	}
+	.af-hint {
+		margin-top: 0.5rem;
+		font-size: 0.75rem;
+		color: rgb(var(--gray));
+	}
+</style>
+
+<script>
+	type Pt = { x: number; y: number };
+	type Step = { path: string[]; title: string; text: string; payload: unknown };
+
+	const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+	function initAgentFlow(root: HTMLElement) {
+		const { pos, steps, ui } = JSON.parse(root.dataset.flow || '{}') as {
+			pos: Record<string, Pt>;
+			steps: Step[];
+			ui: Record<string, string>;
+		};
+		const svg = root.querySelector('svg')!;
+		const nodeEls = Array.from(root.querySelectorAll<SVGGElement>('.af-node'));
+		const edgeEls = Array.from(root.querySelectorAll<SVGLineElement>('.af-edges line'));
+		const packet = root.querySelector<SVGCircleElement>('.af-packet')!;
+		const tip = root.querySelector<HTMLElement>('.af-tip')!;
+		const nEl = root.querySelector<HTMLElement>('.af-n')!;
+		const titleEl = root.querySelector<HTMLElement>('.af-title')!;
+		const textEl = root.querySelector<HTMLElement>('.af-text')!;
+		const payloadEl = root.querySelector<HTMLElement>('.af-payload code')!;
+		const prev = root.querySelector<HTMLButtonElement>('.af-prev')!;
+		const next = root.querySelector<HTMLButtonElement>('.af-next')!;
+		const play = root.querySelector<HTMLButtonElement>('.af-play')!;
+		const range = root.querySelector<HTMLInputElement>('.af-range')!;
+		const dots = Array.from(root.querySelectorAll<HTMLButtonElement>('.af-timeline button'));
+
+		let cur = 0;
+		let raf = 0;
+		let playTimer: number | undefined;
+
+		const edgeKey = (a: string, b: string) =>
+			edgeEls.find((e) => e.dataset.edge === `${a}|${b}` || e.dataset.edge === `${b}|${a}`);
+
+		function animatePacket(path: string[]) {
+			cancelAnimationFrame(raf);
+			const done = () => packet.classList.remove('is-moving');
+			const pts = path.map((id) => pos[id]);
+			const segs = pts.slice(1).map((p, i) => Math.hypot(p.x - pts[i].x, p.y - pts[i].y));
+			const total = segs.reduce((a, b) => a + b, 0);
+			const place = (d: number) => {
+				let i = 0;
+				while (i < segs.length - 1 && d > segs[i]) d -= segs[i++];
+				const t = segs[i] ? Math.min(1, d / segs[i]) : 1;
+				packet.setAttribute('cx', String(pts[i].x + (pts[i + 1].x - pts[i].x) * t));
+				packet.setAttribute('cy', String(pts[i].y + (pts[i + 1].y - pts[i].y) * t));
+			};
+			if (reduceMotion) {
+				place(total);
+				done();
+				return;
+			}
+			packet.classList.add('is-moving');
+			const dur = 450 + segs.length * 350;
+			const t0 = performance.now();
+			const frame = (now: number) => {
+				const k = Math.min(1, (now - t0) / dur);
+				const ease = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+				place(total * ease);
+				if (k < 1) raf = requestAnimationFrame(frame);
+				else done();
+			};
+			raf = requestAnimationFrame(frame);
+		}
+
+		function render(i: number, animate = true) {
+			cur = Math.max(0, Math.min(steps.length - 1, i));
+			const s = steps[cur];
+			const onPath = new Set(s.path);
+			const activeEdges = new Set(
+				s.path.slice(1).map((b, k) => edgeKey(s.path[k], b)).filter(Boolean) as SVGLineElement[],
+			);
+			nodeEls.forEach((n) => {
+				const on = onPath.has(n.dataset.node!);
+				n.classList.toggle('is-active', on);
+				n.classList.toggle('is-dim', !on);
+			});
+			edgeEls.forEach((e) => {
+				const on = activeEdges.has(e);
+				e.classList.toggle('is-active', on);
+				e.classList.toggle('is-dim', !on);
+			});
+			nEl.textContent = String(cur + 1);
+			titleEl.textContent = s.title;
+			textEl.textContent = s.text;
+			payloadEl.textContent = JSON.stringify(s.payload, null, 2);
+			range.value = String(cur);
+			prev.disabled = cur === 0;
+			next.disabled = cur === steps.length - 1;
+			dots.forEach((d, k) => {
+				d.classList.toggle('is-current', k === cur);
+				d.classList.toggle('is-done', k < cur);
+			});
+			if (animate) animatePacket(s.path);
+		}
+
+		function stop() {
+			window.clearTimeout(playTimer);
+			playTimer = undefined;
+			play.classList.remove('is-playing');
+			play.textContent = ui.play;
+		}
+		function start() {
+			if (cur === steps.length - 1) render(0);
+			play.classList.add('is-playing');
+			play.textContent = ui.pause;
+			const tick = () => {
+				if (cur >= steps.length - 1) return stop();
+				render(cur + 1);
+				playTimer = window.setTimeout(tick, 2600);
+			};
+			playTimer = window.setTimeout(tick, 2600);
+		}
+
+		prev.addEventListener('click', () => (stop(), render(cur - 1)));
+		next.addEventListener('click', () => (stop(), render(cur + 1)));
+		play.addEventListener('click', () => (playTimer ? stop() : start()));
+		range.addEventListener('input', () => (stop(), render(Number(range.value))));
+		dots.forEach((d) => d.addEventListener('click', () => (stop(), render(Number(d.dataset.goto)))));
+		root.addEventListener('keydown', (e) => {
+			if (e.target instanceof HTMLInputElement) return;
+			if (e.key === 'ArrowRight') (e.preventDefault(), stop(), render(cur + 1));
+			else if (e.key === 'ArrowLeft') (e.preventDefault(), stop(), render(cur - 1));
+			else if (e.key === ' ' && e.target === root) (e.preventDefault(), playTimer ? stop() : start());
+		});
+
+		// 悬浮节点：显示职责，并高亮相连的线
+		nodeEls.forEach((n) => {
+			const id = n.dataset.node!;
+			n.addEventListener('mouseenter', () => {
+				tip.textContent = n.dataset.role || '';
+				tip.hidden = false;
+				const stage = svg.getBoundingClientRect();
+				const box = n.getBoundingClientRect();
+				const parent = tip.parentElement!.getBoundingClientRect();
+				let left = box.left + box.width / 2 - parent.left;
+				left = Math.max(110, Math.min(stage.width - 110, left));
+				tip.style.left = `${left}px`;
+				tip.style.top = `${box.top - parent.top}px`;
+				edgeEls.forEach((e) => e.classList.toggle('is-hover', e.dataset.edge!.split('|').includes(id)));
+			});
+			n.addEventListener('mouseleave', () => {
+				tip.hidden = true;
+				edgeEls.forEach((e) => e.classList.remove('is-hover'));
+			});
+		});
+
+		render(0, false);
+	}
+
+	document.querySelectorAll<HTMLElement>('[data-agent-flow]').forEach(initAgentFlow);
+</script>

@@ -1,0 +1,39 @@
+---
+title: MDX Interactivity Test
+description: Local test of clickable and hoverable components inside mdx, and of the EN / 中文 toggle.
+publishedDate: 1970-01-02
+lang: en
+translationOf: mdx-interactive-test
+---
+
+import ReActLoop from '../../components/mdx/ReActLoop.astro';
+import Term from '../../components/mdx/Term.astro';
+import AgentFlow from '../../components/mdx/AgentFlow.astro';
+
+This post only tests mdx interactivity and is not meant to be published.
+
+## Hover tooltips
+
+<Term tip="Reason + Act: reasoning and acting interleave; after each action the model reads the observation before deciding the next step.">ReAct</Term> is one of the most basic agent loops; <Term tip="After a failure, an evaluator scores the attempt and a reflector writes a reflection that the next attempt uses.">Reflexion</Term> later added self-reflection.
+
+## Simple: the ReAct loop
+
+Click a node for its description, or play a sample trace.
+
+<ReActLoop lang="en" />
+
+## Complex: the full data flow of one tool call
+
+The user asks "Do I need an umbrella in Tokyo tomorrow?" — see what actually passes between the host, the LLM and MCP. Step through, drag the slider or autoplay; hover a node to see its role.
+
+<AgentFlow lang="en" />
+
+## Plain Markdown still works
+
+- Lists, **bold**, `code`
+- Tables too:
+
+| Component | Problem it solves |
+|---|---|
+| Function Calling | How to express a tool request |
+| MCP | How to discover and connect to tool services |

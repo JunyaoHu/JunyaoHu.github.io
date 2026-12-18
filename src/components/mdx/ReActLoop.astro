@@ -1,0 +1,207 @@
+---
+/**
+ * ReAct 循环交互图（mdx 测试用）
+ * - 点击三个节点之一：下方显示该步骤说明
+ * - 点击「播放」：按示例轨迹逐步走一遍，当前步骤高亮
+ * 同一页中英两份正文各渲染一个实例（另一份被隐藏），所以脚本按实例分别初始化。
+ */
+interface Props {
+	lang?: 'zh' | 'en';
+}
+const { lang = 'zh' } = Astro.props;
+
+const T = {
+	zh: {
+		nodes: ['思考 Thought', '行动 Action', '观察 Observation'],
+		desc: [
+			'模型根据目标和已有观察，写下下一步打算做什么。',
+			'模型输出一个结构化的工具调用，由宿主程序真正执行。',
+			'宿主把工具返回的结果放回上下文，供下一轮思考使用。',
+		],
+		play: '▶ 播放示例轨迹',
+		hint: '点击节点查看说明，或播放一条示例轨迹。',
+		trace: [
+			[0, '想知道东京现在的天气，需要查一下。'],
+			[1, 'search_weather(city="Tokyo")'],
+			[2, '返回：晴，12°C'],
+			[0, '已经拿到结果，可以直接回答。'],
+		],
+		sep: '：',
+		done: '轨迹结束：模型不再调用工具，输出最终回答。',
+	},
+	en: {
+		nodes: ['Thought', 'Action', 'Observation'],
+		desc: [
+			'The model writes down what it plans to do next, given the goal and what it has observed so far.',
+			'The model emits a structured tool call; the host program actually executes it.',
+			'The host puts the tool result back into the context for the next thought.',
+		],
+		play: '▶ Play sample trace',
+		hint: 'Click a node for its description, or play a sample trace.',
+		trace: [
+			[0, 'I need the current weather in Tokyo, so I should look it up.'],
+			[1, 'search_weather(city="Tokyo")'],
+			[2, 'Result: sunny, 12°C'],
+			[0, 'I have the result and can answer directly.'],
+		],
+		sep: ': ',
+		done: 'Trace finished: the model stops calling tools and gives the final answer.',
+	},
+}[lang];
+
+// 三个节点在圆上的位置
+const pos = [
+	{ x: 170, y: 40 },
+	{ x: 290, y: 190 },
+	{ x: 50, y: 190 },
+];
+---
+
+<figure class="react-loop not-prose" data-react-loop data-i18n={JSON.stringify(T)}>
+	<svg viewBox="-20 0 380 235" role="img" aria-label="ReAct loop">
+		<defs>
+			<marker id={`rl-arrow-${lang}`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+				<path d="M0,0 L10,5 L0,10 z" fill="currentColor"></path>
+			</marker>
+		</defs>
+		<g class="rl-edges">
+			<path d="M205,62 Q280,100 285,160" marker-end={`url(#rl-arrow-${lang})`}></path>
+			<path d="M245,200 L95,200" marker-end={`url(#rl-arrow-${lang})`}></path>
+			<path d="M55,160 Q60,100 135,62" marker-end={`url(#rl-arrow-${lang})`}></path>
+		</g>
+		{pos.map((p, i) => (
+			<g class="rl-node" data-i={i} tabindex="0" role="button">
+				<rect x={p.x - 55} y={p.y - 18} width="110" height="36" rx="18"></rect>
+				<text x={p.x} y={p.y + 5} text-anchor="middle">{T.nodes[i]}</text>
+			</g>
+		))}
+	</svg>
+	<div class="rl-panel">
+		<button type="button" class="rl-play">{T.play}</button>
+		<p class="rl-text">{T.hint}</p>
+	</div>
+</figure>
+
+<style>
+	.react-loop {
+		margin: 1.75rem 0;
+		padding: 1rem 1rem 0.75rem;
+		border: 1px solid rgba(var(--gray), 0.18);
+		border-radius: 12px;
+		background: color-mix(in oklch, #fff 96%, rgb(var(--gray-light)) 4%);
+	}
+	svg {
+		display: block;
+		width: 100%;
+		max-width: 420px;
+		margin: 0 auto;
+		color: rgb(var(--gray));
+	}
+	.rl-edges path {
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.5;
+		stroke-dasharray: 5 4;
+	}
+	.rl-node {
+		cursor: pointer;
+		outline: none;
+	}
+	.rl-node rect {
+		fill: #fff;
+		stroke: rgba(var(--gray), 0.5);
+		stroke-width: 1.5;
+		transition: fill 0.2s, stroke 0.2s, transform 0.2s;
+	}
+	.rl-node text {
+		font-size: 13px;
+		fill: rgb(var(--gray-dark));
+		pointer-events: none;
+	}
+	.rl-node:hover rect,
+	.rl-node:focus-visible rect {
+		stroke: var(--accent);
+	}
+	.rl-node.is-active rect {
+		fill: color-mix(in oklch, var(--accent) 14%, #fff 86%);
+		stroke: var(--accent);
+		stroke-width: 2.5;
+	}
+	.rl-panel {
+		display: flex;
+		align-items: flex-start;
+		gap: 0.75rem;
+		margin-top: 0.5rem;
+		flex-wrap: wrap;
+	}
+	.rl-play {
+		flex: none;
+		padding: 0.3rem 0.8rem;
+		border: 1px solid var(--accent);
+		border-radius: 999px;
+		background: transparent;
+		color: var(--accent);
+		font-size: 0.85rem;
+		cursor: pointer;
+	}
+	.rl-play:disabled {
+		opacity: 0.5;
+		cursor: default;
+	}
+	.rl-text {
+		flex: 1 1 14rem;
+		margin: 0.15rem 0 0;
+		font-size: 0.9rem;
+		color: rgb(var(--gray-dark));
+		min-height: 2.6em;
+	}
+</style>
+
+<script>
+	function initReActLoop(root: HTMLElement) {
+		const T = JSON.parse(root.dataset.i18n || '{}');
+		const nodes = Array.from(root.querySelectorAll<SVGGElement>('.rl-node'));
+		const text = root.querySelector<HTMLElement>('.rl-text')!;
+		const play = root.querySelector<HTMLButtonElement>('.rl-play')!;
+		let timer: number | undefined;
+
+		const activate = (i: number | null) =>
+			nodes.forEach((n, k) => n.classList.toggle('is-active', k === i));
+
+		nodes.forEach((n, i) => {
+			const show = () => {
+				window.clearTimeout(timer);
+				play.disabled = false;
+				activate(i);
+				text.textContent = T.desc[i];
+			};
+			n.addEventListener('click', show);
+			n.addEventListener('keydown', (e) => {
+				if (e.key === 'Enter' || e.key === ' ') {
+					e.preventDefault();
+					show();
+				}
+			});
+		});
+
+		play.addEventListener('click', () => {
+			play.disabled = true;
+			let step = 0;
+			const tick = () => {
+				if (step >= T.trace.length) {
+					activate(null);
+					text.textContent = T.done;
+					play.disabled = false;
+					return;
+				}
+				const [i, msg] = T.trace[step++];
+				activate(i);
+				text.textContent = `${T.nodes[i]}${T.sep}${msg}`;
+				timer = window.setTimeout(tick, 1400);
+			};
+			tick();
+		});
+	}
+
+	document.querySelectorAll<HTMLElement>('[data-react-loop]').forEach(initReActLoop);
+</script>

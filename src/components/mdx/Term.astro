@@ -1,0 +1,46 @@
+---
+/**
+ * 术语悬浮提示（mdx 测试用）：<Term tip="解释">术语</Term>
+ * 纯 CSS，鼠标悬浮或键盘聚焦时显示解释。
+ */
+interface Props {
+	tip: string;
+}
+const { tip } = Astro.props;
+---
+
+<span class="term" tabindex="0">
+	<slot /><span class="term__tip" role="tooltip">{tip}</span>
+</span>
+
+<style>
+	.term {
+		position: relative;
+		border-bottom: 1px dashed var(--accent);
+		cursor: help;
+		outline: none;
+	}
+	.term__tip {
+		position: absolute;
+		left: 0;
+		bottom: calc(100% + 8px);
+		transform: translateY(4px);
+		width: max-content;
+		max-width: 18rem;
+		padding: 0.45rem 0.65rem;
+		border-radius: 8px;
+		background: rgb(var(--gray-dark));
+		color: #fff;
+		font-size: 0.8rem;
+		line-height: 1.45;
+		opacity: 0;
+		pointer-events: none;
+		transition: opacity 0.15s, transform 0.15s;
+		z-index: 20;
+	}
+	.term:hover .term__tip,
+	.term:focus-visible .term__tip {
+		opacity: 1;
+		transform: translateY(0);
+	}
+</style>
