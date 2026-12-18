@@ -14,7 +14,7 @@ export const friendsSiteInfo: FriendsSiteInfo = {
 	desc: '胡钧耀',
 	url: 'https://junyaohu.github.io/',
 	avatar:
-		'https://scholar.googleusercontent.com/citations?view_op=medium_photo&user=pOgwDdcAAAAJ',
+		'https://junyaohu.github.io/images/friends/junyao-hu.jpg',
 	email: 'hujunyao0329@gmail.com',
 };
 
@@ -516,7 +516,7 @@ export const friendsConfig: FriendLink[] = [
 	},
 	{
 		"title": "XIE Jianpeng",
-		"imgurl": "https://scholar.googleusercontent.com/citations?view_op=medium_photo&user=BKfs8BEAAAAJ",
+		"imgurl": "/images/friends/xie-jianpeng.jpg",
 		"desc": "谢建鹏",
 		"siteurl": "https://scholar.google.com.hk/citations?user=BKfs8BEAAAAJ",
 		"weight": 1,
