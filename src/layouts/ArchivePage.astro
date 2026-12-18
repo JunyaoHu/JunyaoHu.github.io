@@ -1,0 +1,33 @@
+---
+import BaseHead from '../components/BaseHead.astro';
+import BackLink from '../components/BackLink.astro';
+import BlogArchive from '../components/BlogArchive.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import type { BlogEntry } from '../utils/posts';
+interface Props { posts: BlogEntry[]; title: string; category?: boolean }
+const { posts, title, category = false } = Astro.props;
+---
+<!doctype html>
+<html lang="zh-Hans">
+	<head>
+		<BaseHead title={`${title} · Blog`} description={`${category ? '分类' : '标签'}「${title}」下的所有文章，共 ${posts.length} 篇。`} />
+	</head>
+	<body>
+		<Header />
+		<main class="page-shell">
+			<BackLink href="/blog/" label="Blog" />
+			<div class="heading">
+				<h1 class="page-title">{title}</h1>
+				<span>{posts.length} {posts.length === 1 ? 'article' : 'articles'}</span>
+			</div>
+			<BlogArchive posts={posts} hideCategory={category} />
+		</main>
+		<Footer />
+	</body>
+</html>
+<style>
+	.heading { display:flex; align-items:baseline; justify-content:space-between; gap:1rem; padding-bottom:.5rem; border-bottom:1px solid rgb(var(--black)); }
+	h1 { min-width:0; overflow-wrap:anywhere; }
+	span { flex:none; font-size:var(--meta-size); color:rgb(var(--gray)); }
+</style>

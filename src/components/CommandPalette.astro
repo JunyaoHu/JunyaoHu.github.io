@@ -14,152 +14,195 @@
 			<input
 				id="cmdk-input"
 				type="text"
-				placeholder="Search pages, papers, posts…"
+				aria-label="Search" placeholder="Search Junyao’s site" autofocus
 				autocomplete="off"
 				spellcheck="false"
 				role="combobox"
 				aria-expanded="true"
 				aria-controls="cmdk-list"
 			/>
-			<kbd>Esc</kbd>
+			<button type="button" class="cmdk-close" aria-label="Close search">×</button>
 		</div>
 		<ul class="cmdk__list" id="cmdk-list" role="listbox"></ul>
-		<div class="cmdk__foot"><span><kbd>↑</kbd><kbd>↓</kbd> navigate</span><span><kbd>↵</kbd> open</span></div>
+		<div class="cmdk__foot"><span role="status"></span><span><kbd>↑</kbd><kbd>↓</kbd> navigate</span><span><kbd>↵</kbd> open</span><span><kbd>Esc</kbd> close</span></div>
 	</div>
 </dialog>
 
 <script>
-	type Item = { type: string; title: string; meta?: string; keywords?: string; href: string };
-
-	const dialog = document.getElementById('cmdk') as HTMLDialogElement | null;
-	const input = document.getElementById('cmdk-input') as HTMLInputElement | null;
-	const list = document.getElementById('cmdk-list');
-	const trigger = document.getElementById('cmdk-trigger');
-	const kbd = trigger?.querySelector('kbd');
-	if (kbd && /Mac|iPhone|iPad/.test(navigator.platform)) kbd.textContent = '⌘ K';
-
-	let items: Item[] | null = null;
-	let shown: Item[] = [];
+	import type { SearchItem } from '../pages/search.json';
+	type Item = SearchItem | { type:'Action'; title:string; keywords:string; meta:string; mode:string };
+	const dialog = document.querySelector<HTMLDialogElement>('#cmdk')!;
+	const input = dialog.querySelector('input')!;
+	const list = dialog.querySelector('ul')!;
+	const trigger = document.querySelector<HTMLButtonElement>('#cmdk-trigger')!;
+	const status = dialog.querySelector('[role=status]')!;
+	if (/Mac|iPhone|iPad/.test(navigator.platform)) trigger.querySelector('kbd')!.textContent = '⌘ K';
+	const actions:Item[] = [
+		{type:'Action', title:'Dark mode', keywords:'深色 暗色 夜间', mode:'dark', meta:'Appearance'},
+		{type:'Action', title:'Light mode', keywords:'浅色 亮色', mode:'light', meta:'Appearance'},
+		{type:'Action', title:'Use system appearance', keywords:'系统 跟随', mode:'system', meta:'Appearance'},
+	];
+	const groups = {Page:'Pages',Paper:'Papers',Post:'Posts',Album:'Albums',News:'News',Action:'Quick actions'};
+	const icons = {
+		Page:'M4 5h16v14H4z M4 9h16 M9 9v10',
+		Paper:'M5 3h10l4 4v14H5z M14 3v5h5 M9 12h6 M9 16h4',
+		Post:'M4 20l4-1L21 6l-3-3L5 16z M15 6l3 3',
+		Album:'M3 4h18v16H3z M3 17l6-6 5 5 3-3 4 4 M16 8h.1',
+		News:'M5 5h16v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9h2z M5 8v10 M9 9h8 M9 13h8 M9 16h4',
+		Action:'M14 2L4 14h7l-1 8 10-12h-7z'
+	};
+	let items:SearchItem[] | undefined;
+	let loading = false;
+	let shown:Item[] = [];
 	let active = 0;
 
-	const esc = (s: string) =>
-		s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
-
-	async function load() {
-		if (items) return;
-		try {
-			items = await (await fetch('/search.json')).json();
-		} catch {
-			items = [];
+	function score(item:Item, terms:string[]) {
+		const title = item.title.toLowerCase();
+		const extra = [item.keywords,item.meta,groups[item.type]].join(' ').toLowerCase();
+		let value = 0;
+		for (const term of terms) {
+			if (title === term) value += 30;
+			else if (title.startsWith(term)) value += 12;
+			else if (title.includes(term)) value += 8;
+			else if (item.type === 'Paper' && item.meta?.toLowerCase().startsWith(term)) value += 10;
+			else if (extra.includes(term)) value += 2;
+			else return 0;
 		}
+		return value + Number(item.type === 'Page');
 	}
 
-	/** 每个关键词都要命中；标题命中权重最高，靠前命中再加分 */
-	function search(q: string): Item[] {
-		const all = items ?? [];
-		const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
-		if (!terms.length) return all.filter((i) => i.type === 'Page');
-		const scored: [number, Item][] = [];
-		for (const it of all) {
-			const title = it.title.toLowerCase();
-			const rest = `${it.meta ?? ''} ${it.keywords ?? ''}`.toLowerCase();
-			let score = 0;
-			for (const t of terms) {
-				const at = title.indexOf(t);
-				if (at >= 0) score += at === 0 ? 12 : 8;
-				else if (rest.includes(t)) score += 2;
-				else {
-					score = -1;
-					break;
-				}
-			}
-			if (score > 0) scored.push([score + (it.type === 'Page' ? 1 : 0), it]);
-		}
-		return scored.sort((a, b) => b[0] - a[0]).slice(0, 30).map((s) => s[1]);
+	function select(i:number, scroll = true) {
+		if (!shown.length) return;
+		list.querySelector('[aria-selected=true]')?.setAttribute('aria-selected','false');
+		active = (i + shown.length) % shown.length;
+		const row = list.querySelector<HTMLElement>('#result-' + active)!;
+		row.setAttribute('aria-selected','true');
+		input.setAttribute('aria-activedescendant',row.id);
+		if (scroll) row.scrollIntoView({block:'nearest'});
 	}
 
 	function render() {
-		if (!list || !input) return;
-		shown = search(input.value);
-		active = Math.min(active, Math.max(0, shown.length - 1));
-		list.innerHTML = shown.length
-			? shown
-					.map(
-						(it, i) =>
-							`<li role="option" data-i="${i}" aria-selected="${i === active}" class="cmdk__item${i === active ? ' is-active' : ''}">` +
-							`<span class="cmdk__type" data-type="${it.type}">${it.type}</span>` +
-							`<span class="cmdk__title">${esc(it.title)}</span>` +
-							(it.meta ? `<span class="cmdk__meta">${esc(it.meta)}</span>` : '') +
-							`</li>`,
-					)
-					.join('')
-			: `<li class="cmdk__empty">${items ? 'Nothing found.' : 'Loading…'}</li>`;
-		list.querySelector('.is-active')?.scrollIntoView({ block: 'nearest' });
-	}
-
-	function go(it?: Item) {
-		if (!it) return;
-		dialog?.close();
-		if (/^https?:\/\//.test(it.href) || it.href.endsWith('.pdf')) window.open(it.href, '_blank', 'noopener');
-		else window.location.href = it.href;
+		const terms = input.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+		const pool = loading ? [] : [...(items ?? []), ...actions];
+		const matches = terms.length ? pool.map(item => ({item, value:score(item, terms)}))
+			.filter(hit => hit.value > 0).sort((a,b) => b.value - a.value).map(hit => hit.item)
+			: pool.filter(it => it.type === 'Page' || it.type === 'Action');
+		const sections = new Map<string,Item[]>();
+		for (const [i,item] of matches.entries()) {
+			const label = terms.length && i === 0 ? 'Top hit' : groups[item.type];
+			if (!sections.has(label)) sections.set(label,[]);
+			sections.get(label)!.push(item);
+		}
+		const pattern = terms.length ? new RegExp('(' + terms.map(t => t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|') + ')','ig') : null;
+		function highlighted(text:string) {
+			return (pattern ? text.split(pattern) : [text]).map((part,i) => {
+				if (!(i % 2)) return part;
+				const mark = document.createElement('mark');
+				mark.textContent = part;
+				return mark;
+			});
+		}
+		input.removeAttribute('aria-activedescendant');
+		list.replaceChildren();
+		shown = [];
+		for (const [label, results] of sections) {
+			const heading = document.createElement('li');
+			heading.className = 'cmdk-label';
+			heading.setAttribute('role','presentation');
+			heading.textContent = label;
+			list.append(heading);
+			for (const item of results) {
+				const row = document.createElement('li');
+				row.id = 'result-' + shown.length;
+				row.dataset.i = String(shown.length);
+				row.dataset.type = item.type;
+				row.setAttribute('role','option');
+				row.setAttribute('aria-selected','false');
+				row.title = item.title;
+				// Only fixed icon paths and markup enter innerHTML.
+				row.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + icons[item.type] + '"/></svg><span></span><small></small><b aria-hidden="true">↵</b>';
+				row.querySelector('span')!.append(...highlighted(item.title));
+				row.querySelector('small')!.append(...highlighted(item.meta || ''));
+				list.append(row);
+				shown.push(item);
+			}
+		}
+		if (!shown.length || !items) {
+			const message = document.createElement('li');
+			message.className = 'cmdk-empty';
+			message.textContent = loading ? 'Searching…' : !items ? 'Search unavailable. Reopen to retry.' : 'No results. Try a shorter keyword.';
+			list.prepend(message);
+		}
+		list.scrollTop = 0;
+		select(0,false);
+		status.textContent = terms.length ? shown.length + (shown.length === 1 ? ' result' : ' results') : 'Quick access';
 	}
 
 	async function open() {
-		if (!dialog || !input || dialog.open) return;
-		dialog.showModal();
+		if (dialog.open) return;
 		input.value = '';
-		active = 0;
+		fitKeyboard();
+		window.visualViewport?.addEventListener('resize',fitKeyboard);
+		dialog.showModal();
+		input.focus();
+		if (items || loading) return render();
+		loading = true;
 		render();
-		await load();
-		render();
+		try {
+			const res = await fetch('/search.json');
+			if (res.ok) items = await res.json();
+		} catch { /* Allow a fresh request next time. */ }
+		loading = false;
+		if (dialog.open) render();
 	}
-
-	trigger?.addEventListener('click', open);
-	document.addEventListener('keydown', (e) => {
-		const typing = e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable]');
-		if ((e.key === 'k' || e.key === 'K') && (e.ctrlKey || e.metaKey)) {
+	function run(item?:Item) {
+		if (!item || loading) return;
+		dialog.close();
+		if (item.type === 'Action') document.dispatchEvent(new CustomEvent('appearance-change',{detail:item.mode}));
+		else if (/^https?:\/\//.test(item.href) || item.href.endsWith('.pdf')) window.open(item.href,'_blank','noopener');
+		else location.href = item.href;
+	}
+	function fitKeyboard() {
+		dialog.style.setProperty('--search-height', Math.max(140,(window.visualViewport?.height ?? innerHeight)-48)+'px');
+	}
+	dialog.addEventListener('close',()=>window.visualViewport?.removeEventListener('resize',fitKeyboard));
+	trigger.onclick = open;
+	document.addEventListener('keydown', e => {
+		if (e.isComposing || e.defaultPrevented || e.repeat) return;
+		const typing = e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable]');
+		if ((e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey)) ||
+			(e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey && !dialog.open)) {
 			e.preventDefault();
-			dialog?.open ? dialog.close() : open();
-		} else if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
-			e.preventDefault();
-			open();
+			dialog.open ? dialog.close() : open();
 		}
 	});
-	input?.addEventListener('input', () => {
-		active = 0;
-		render();
-	});
-	input?.addEventListener('keydown', (e) => {
+	input.oninput = render;
+	input.onkeydown = e => {
+		if (e.isComposing || e.keyCode === 229) return;
 		if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
 			e.preventDefault();
-			if (!shown.length) return;
-			active = (active + (e.key === 'ArrowDown' ? 1 : -1) + shown.length) % shown.length;
-			render();
+			select(active + (e.key === 'ArrowDown' ? 1 : -1));
 		} else if (e.key === 'Enter') {
 			e.preventDefault();
-			go(shown[active]);
+			run(shown[active]);
 		}
-	});
-	list?.addEventListener('click', (e) => {
-		const li = (e.target as HTMLElement).closest<HTMLElement>('[data-i]');
-		if (li) go(shown[Number(li.dataset.i)]);
-	});
-	list?.addEventListener('mousemove', (e) => {
-		const li = (e.target as HTMLElement).closest<HTMLElement>('[data-i]');
-		if (!li || Number(li.dataset.i) === active) return;
-		list.querySelector('.is-active')?.classList.remove('is-active');
-		active = Number(li.dataset.i);
-		li.classList.add('is-active');
-	});
-	// 点击面板外的遮罩关闭
-	dialog?.addEventListener('click', (e) => {
-		if (e.target === dialog) dialog.close();
-	});
+	};
+	list.onmousemove = e => {
+		const row = (e.target as Element).closest<HTMLElement>('[data-i]');
+		if (row && (e.movementX || e.movementY)) select(Number(row.dataset.i),false);
+	};
+	list.onclick = e => {
+		const row = (e.target as Element).closest<HTMLElement>('[data-i]');
+		if (row) run(shown[Number(row.dataset.i)]);
+	};
+	dialog.querySelector('.cmdk-close')!.addEventListener('click',()=>dialog.close());
+	dialog.onclick = e => { if (e.target === dialog) dialog.close(); };
 </script>
-
 <style is:global>
 	.cmdk-trigger {
 		display: inline-flex;
+		flex-shrink: 0;
+		white-space: nowrap;
 		align-items: center;
 		gap: 0.5em;
 		margin-left: 0.75em;
@@ -178,7 +221,7 @@
 	.cmdk-trigger:hover {
 		border-color: var(--accent);
 		color: rgb(var(--gray-dark));
-		background: #fff;
+		background: var(--surface);
 	}
 	.cmdk-trigger svg,
 	.cmdk__bar svg {
@@ -198,129 +241,82 @@
 		padding: 0.25em 0.4em;
 		border-radius: 4px;
 		border: 1px solid rgba(var(--gray), 0.25);
-		background: #fff;
+		background: var(--surface);
 		color: rgb(var(--gray));
 	}
-
 	.cmdk {
-		width: min(600px, calc(100vw - 1.5rem));
-		max-width: none;
-		margin: 12vh auto auto;
-		padding: 0;
-		border: 0;
-		border-radius: 14px;
-		background: #fff;
-		color: rgb(var(--gray-dark));
-		box-shadow:
-			0 0 0 1px rgba(var(--gray), 0.16),
-			0 24px 64px rgba(var(--black), 0.22);
-		overflow: hidden;
+		width:min(660px, 94vw);
+		max-width:none;
+		margin:min(14dvh, 8rem) auto auto;
+		padding:0;
+		border:1px solid rgba(var(--gray),.22);
+		border-radius:21px;
+		background:color-mix(in srgb,var(--surface) 92%, transparent);
+		backdrop-filter:blur(32px) saturate(150%);
+		color:rgb(var(--gray-dark));
+		box-shadow:0 28px 95px #08122535,0 4px 16px #08122512;
+		overflow:hidden;
 	}
-	.cmdk[open] {
-		animation: cmdk-in 0.14s ease-out;
-	}
-	.cmdk::backdrop {
-		background: rgba(var(--black), 0.28);
-		backdrop-filter: blur(3px);
-	}
-	@keyframes cmdk-in {
-		from {
-			opacity: 0;
-			transform: translateY(-6px) scale(0.985);
-		}
-	}
-	.cmdk__bar {
-		display: flex;
-		align-items: center;
-		gap: 0.7rem;
-		padding: 0.85rem 1rem;
-		border-bottom: 1px solid rgba(var(--gray), 0.15);
-		color: rgb(var(--gray));
-	}
+	.cmdk::backdrop { background:#11182732; backdrop-filter:blur(5px); }
+	body:has(.cmdk[open]) { overflow:hidden; }
+	.cmdk__panel { display:flex; flex-direction:column; max-height: min(72dvh, 640px); }
+	.cmdk__bar, .cmdk__foot { display:flex; align-items:center; gap:1rem; color:rgb(var(--gray)); }
+	.cmdk__bar { padding:1rem 1.25rem; border-bottom:1px solid rgba(var(--gray),.18); }
+	.cmdk__bar svg { width:26px; height:26px; stroke-width:1.65; }
 	.cmdk__bar input {
-		flex: 1;
-		min-width: 0;
-		border: 0;
-		outline: 0;
-		background: none;
-		font: inherit;
-		font-size: 1.05rem;
-		color: rgb(var(--black));
+		flex:1; min-width:0; border:none; outline:none; padding:0;
+		background:none; font:400 1.45rem/1.6 var(--font-sans); letter-spacing:-.025em;
+		color:rgb(var(--black)); caret-color:var(--accent);
 	}
-	.cmdk__list {
-		list-style: none;
-		margin: 0;
-		padding: 0.4rem;
-		max-height: min(52vh, 420px);
-		overflow-y: auto;
+	.cmdk__bar input::placeholder { color:rgb(var(--gray)); }
+	.cmdk-close {
+		width:26px; height:26px; padding:0; border:0; border-radius:50%; cursor:pointer;
+		font:20px/1 var(--font-sans); color:inherit; background:rgba(var(--gray),.14);
 	}
-	.cmdk__item {
-		display: flex;
-		align-items: baseline;
-		gap: 0.7rem;
-		padding: 0.55rem 0.65rem;
-		border-radius: 8px;
-		cursor: pointer;
-		line-height: 1.35;
+	.cmdk-close:hover { color:rgb(var(--black)); }
+	.cmdk__list { list-style:none; overflow-y:auto; overscroll-behavior:contain; padding:.45rem .65rem .75rem; margin:0; }
+	.cmdk-label { padding:.65rem .75rem .35rem; color:rgb(var(--gray)); font-size:.75rem; font-weight:600; }
+	.cmdk__list [role=option] {
+		display:grid; grid-template-columns:30px minmax(0,1fr) auto 18px;
+		gap:.8rem; align-items:center; padding:.48rem .75rem;
+		cursor:pointer; border-radius:10px; font-size:.93rem; line-height:1.4;
 	}
-	.cmdk__item.is-active {
-		background: color-mix(in oklch, var(--accent) 14%, #fff);
+	.cmdk__list [role=option] svg {
+		width:30px; height:30px; padding:6px; box-sizing:border-box;
+		stroke:var(--icon,var(--accent)); stroke-width:1.7; stroke-linejoin:round; stroke-linecap:round; fill:none;
+		background:color-mix(in srgb,var(--icon,var(--accent)) 11%,transparent); border-radius:8px;
 	}
-	.cmdk__type {
-		flex: none;
-		width: 3.2rem;
-		font-size: 0.68rem;
-		font-weight: 700;
-		letter-spacing: 0.04em;
-		text-transform: uppercase;
-		color: rgb(var(--gray));
+	.cmdk__list [data-type=Paper] { --icon:light-dark(#4466a8,#9ebefa); }
+	.cmdk__list [data-type=News] { --icon:light-dark(#a25e24,#f0ba7d); }
+	.cmdk__list [data-type=Action] { --icon:light-dark(#7859a0,#caafea); }
+	.cmdk__list [data-type=Album] { --icon:light-dark(#aa4a68,#ffa6c0); }
+	.cmdk__list [role=option] span { overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+	.cmdk__list [aria-selected=true] { background:color-mix(in srgb,var(--accent) 13%,transparent); color:rgb(var(--black)); }
+	.cmdk__list mark { background:none; color:var(--accent); font-weight:700; }
+	.cmdk__list small { font-size:.75rem; color:rgb(var(--gray)); max-width:12rem; }
+	.cmdk__list b { visibility:hidden; color:var(--accent); font-weight:500; }
+	.cmdk__list [aria-selected=true] b { visibility:visible; }
+	.cmdk-empty { text-align:center; color:rgb(var(--gray)); padding:2rem; }
+	.cmdk__foot { border-top:1px solid rgba(var(--gray),.18); padding:.7rem 1.25rem; font-size:.75rem; }
+	.cmdk__foot [role=status] { margin-right:auto; }
+	.cmdk__foot kbd { margin-right:.2rem; }
+	@media(prefers-reduced-motion:no-preference) {
+		.cmdk[open] { animation:spot-in .19s var(--motion-ease); }
+		@keyframes spot-in { from { opacity:0; transform:scale(.975) translateY(-5px); } }
 	}
-	.cmdk__type[data-type='Paper'] {
-		color: color-mix(in oklch, var(--accent) 80%, rgb(var(--gray-dark)));
+	@media(max-width:50em) {
+		.cmdk-trigger__kbd { display:none; }
 	}
-	.cmdk__title {
-		flex: 1;
-		min-width: 0;
-		font-size: 0.95rem;
-		color: rgb(var(--black));
-	}
-	.cmdk__meta {
-		flex: none;
-		font-size: 0.75rem;
-		color: rgb(var(--gray));
-		font-variant-numeric: tabular-nums;
-	}
-	.cmdk__empty {
-		padding: 1.4rem;
-		text-align: center;
-		color: rgb(var(--gray));
-		font-size: 0.9rem;
-	}
-	.cmdk__foot {
-		display: flex;
-		gap: 1.2rem;
-		padding: 0.5rem 1rem;
-		border-top: 1px solid rgba(var(--gray), 0.15);
-		font-size: 0.72rem;
-		color: rgb(var(--gray));
-	}
-	.cmdk__foot kbd {
-		margin-right: 0.25em;
-	}
-
-	@media (max-width: 640px) {
-		.cmdk-trigger {
-			margin-left: auto;
-			margin-right: 0.4em;
-			border-color: transparent;
-			background: none;
-		}
-		.cmdk-trigger__kbd,
-		.cmdk__foot {
-			display: none;
-		}
-		.cmdk {
-			margin-top: 4.5rem;
-		}
+	@media(max-width:640px) {
+		.cmdk-trigger { margin-left:auto; margin-right:.4em; border-color:transparent; background:none; }
+		.cmdk__foot,.cmdk__list b { display:none; }
+		.cmdk { margin-top:max(1rem,env(safe-area-inset-top)); border-radius:16px; }
+		.cmdk__panel { max-height: min(78dvh, var(--search-height,78dvh)); }
+		.cmdk__bar { padding:.8rem; gap:.65rem; }
+		.cmdk__bar input { font-size:1.1rem; }
+		.cmdk__bar svg { width:21px; }
+		.cmdk__list [role=option] { grid-template-columns:30px minmax(0,1fr); gap:.1rem .75rem; padding:.55rem; }
+		.cmdk__list [role=option] svg { grid-row:span 2; }
+		.cmdk__list small { max-width:none; }
 	}
 </style>

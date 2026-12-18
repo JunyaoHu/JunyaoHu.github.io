@@ -13,6 +13,19 @@ function linkIsExternal(href: string) {
 	return /^https?:\/\//i.test(href);
 }
 
+const paperLink = paper.links.find(link => link.label === 'Paper')?.href;
+const bib = paper.bibtex;
+const citation = bib && paper.year ? [
+	`@${'journal' in bib ? 'article' : 'inproceedings'}{${bib.key},`,
+	`  author = {${bib.authors ?? paper.authors.map(a => a.name.trim()).join(' and ')}},`,
+	`  title = {{${paper.title}}},`,
+	...('journal' in bib
+		? [`  journal = {${bib.journal}},`, `  doi = {${bib.doi}},`]
+		: [`  booktitle = {${bib.booktitle}},`]),
+	...(bib.pages ? [`  pages = {${bib.pages}},`] : []),
+	`  year = {${paper.year}}`,
+	'}',
+].join('\n') : undefined;
 const hasDemo = paperHasDemoMedia(paper);
 
 /**
@@ -58,8 +71,19 @@ function linkIconSvg(label: string) {
 		<div class="paper-card__main">
 			<div class="paper-card__meta">
 				{paper.venue && <span class="paper-card__venue">{paper.venue}</span>}
+				{citation && (
+					<button type="button" class="paper-card__link cite" data-citation={citation}>
+						<span class="paper-card__link-icon">
+							<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v10h2"/></svg>
+						</span>
+						<span aria-live="polite">Copy BibTeX</span>
+					</button>
+				)}
 			</div>
-			<h3 class="paper-card__title">{paper.title}</h3>
+			<h3 class="paper-card__title">
+				{paperLink ? <a class="paper-card__link" href={paperLink} target="_blank" rel="noopener noreferrer">{paper.title}</a> : paper.title}
+			</h3>
+			<div class="paper-card__details">
 			<p class="paper-card__authors">
 				{
 					paper.authors.map((author, i) => {
@@ -81,7 +105,6 @@ function linkIconSvg(label: string) {
 			</p>
 			{paper.tldr && (
 				<p class="paper-card__tldr">
-					<span class="paper-card__tldr-label">TL;DR:</span>
 					{paper.tldr}
 				</p>
 			)}
@@ -105,13 +128,68 @@ function linkIconSvg(label: string) {
 					</nav>
 				)
 			}
+			</div>
 		</div>
 		{
 			hasDemo && paper.demo && (
 				<figure class="paper-card__media">
-					<img src={paper.demo.src} alt={paper.demo.alt} loading="lazy" width={720} height={405} />
+					{authorFilter ? (
+						<button class="preview" type="button" aria-label={`Enlarge ${paper.demo.alt}`}>
+							<img src={paper.demo.src} alt={paper.demo.alt} loading="lazy" width={720} height={405} />
+							<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg>
+						</button>
+					) : <img src={paper.demo.src} alt={paper.demo.alt} loading="lazy" width={720} height={405} />}
 				</figure>
 			)
 		}
 	</div>
 </li>
+
+<script>
+	document.querySelectorAll<HTMLButtonElement>('[data-citation]').forEach(button => {
+		let reset: number;
+		button.onclick = async () => {
+			const label = button.querySelector('[aria-live]')!;
+			const text = button.dataset.citation!;
+			try {
+				await navigator.clipboard.writeText(text);
+				label.textContent = 'Copied!';
+				clearTimeout(reset);
+				reset = window.setTimeout(() => label.textContent = 'Copy BibTeX', 1800);
+			} catch {
+				window.prompt('Copy BibTeX', text.replace(/\n/g, ' '));
+			}
+		};
+	});
+</script>
+
+<style>
+	.paper-card figure.paper-card__media { margin:0; border-radius:7px; box-shadow:none; }
+	.paper-card__meta { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem; margin:0; line-height:1; }
+	.paper-card__venue { padding:0; background:none; font-size:var(--label-size); }
+	h3.paper-card__title { margin:.45rem 0; font-size:1.23rem; line-height:1.32; letter-spacing:-.024em; text-wrap:balance; }
+	.paper-card__title a { display:inline; color:inherit; font:inherit; text-decoration:none; }
+	.paper-card__title a:hover { color:var(--accent); }
+	.paper-card__authors { margin:0; line-height:1.65; }
+	.paper-card__author-unit { display:inline-block; }
+	.paper-card__author-link { color:rgb(var(--gray)); border:0; text-decoration:none; }
+	.paper-card__author-link:hover { color:var(--accent); text-decoration:underline; }
+	.paper-card__tldr { padding:0; margin:.65rem 0 0; border:0; font-size:.88rem; }
+	.paper-card__links { gap:.25rem .95rem; margin-top:.6rem; }
+	.paper-card__links .paper-card__link { font:500 var(--meta-size)/1.4 var(--font-sans); cursor:pointer; min-height:2rem; }
+	.paper-card__link-icon { color:inherit; }
+	.paper-card__link:focus-visible { color:var(--accent); }
+	.cite { margin-left:auto; color:rgb(var(--gray)); font:500 .76rem/1.4 var(--font-sans); cursor:pointer; padding:.45rem 0; margin-block:-.45rem; }
+	.cite:is(:hover,:focus-visible) { color:var(--accent); }
+	@media(width < 720px) {
+		.paper-card__surface--split { display:flex; flex-direction:column; align-items:stretch; gap:0; }
+		.paper-card__surface--split .paper-card__main,
+		.paper-card__surface--split .paper-card__details { display:contents; }
+		.paper-card figure.paper-card__media { width:100%; box-sizing:border-box; margin-top:.7rem; }
+		.paper-card__tldr, .paper-card__links { order:1; }
+		h3.paper-card__title { font-size:1.12rem; margin-top:.75rem; }
+		.paper-card__links .paper-card__link { min-height:34px; }
+		.paper-card__links { row-gap:0; margin-top:.3rem; }
+		.cite { min-height:44px; margin-block:-.65rem; }
+	}
+</style>

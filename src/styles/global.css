@@ -59,26 +59,10 @@
 		"JetBrains Mono Variable", ui-monospace, "Cascadia Code", "Cascadia Mono", "Segoe UI Mono",
 		SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 	--scrollbar-size: 9px;
-	--scrollbar-track: color-mix(in oklch, rgb(var(--gray-light)) 92%, #fff 8%);
+	--scrollbar-track: color-mix(in srgb, rgb(var(--gray-light)) 92%, var(--surface) 8%);
 	--scrollbar-thumb: color-mix(in oklch, rgb(var(--gray)) 28%, rgb(var(--gray-light)) 72%);
 	--scrollbar-thumb-hover: color-mix(in oklch, var(--accent) 42%, rgb(var(--gray)) 58%);
 	--scrollbar-thumb-active: color-mix(in oklch, var(--accent) 58%, rgb(var(--gray-dark)) 42%);
-}
-/* 跨页面过渡：支持的浏览器在站内跳转时做一次很短的淡入淡出，顶栏保持不动 */
-@view-transition {
-	navigation: auto;
-}
-::view-transition-old(root),
-::view-transition-new(root) {
-	animation-duration: 0.18s;
-}
-body > header {
-	view-transition-name: site-header;
-}
-@media (prefers-reduced-motion: reduce) {
-	@view-transition {
-		navigation: none;
-	}
 }
 html {
 	scroll-padding-top: var(--site-header-height);
@@ -172,7 +156,7 @@ h5 {
  * Markdown 正文区标题：比全局再缩小一档（*0.9），再乘各级系数。
  * 博客文章页顶栏标题为 h1.post-header__title，由 BlogPost  scoped 样式控制字号，此处排除。
  */
-.prose h1:not(.post-header__title),
+.prose h1:not(.post-header__title, .page-title),
 .home-prose h1 {
 	font-size: calc(3.052em * 0.68 * 0.9);
 }
@@ -205,7 +189,7 @@ h5 {
  * 排除：文章顶栏 h1、评论区 h2（.comments-section__title）。
  */
 .prose
-	:is(h1, h2, h3, h4, h5, h6):not(.post-header__title, .comments-section__title, .paper-card__title) {
+	:is(h1, h2, h3, h4, h5, h6):not(.page-title, .post-header__title, .comments-section__title, .paper-card__title) {
 	margin-top: 1.45em;
 	margin-bottom: 0.55em;
 	line-height: 1.28;
@@ -219,7 +203,7 @@ h5 {
 	margin-top: 0;
 }
 .prose
-	:is(h1, h2, h3, h4, h5, h6):not(.post-header__title, .comments-section__title, .paper-card__title)
+	:is(h1, h2, h3, h4, h5, h6):not(.page-title, .post-header__title, .comments-section__title, .paper-card__title)
 	+ :is(h1, h2, h3, h4, h5, h6):not(.comments-section__title) {
 	margin-top: 1.85em;
 }
@@ -304,7 +288,7 @@ a:focus-visible {
 }
 
 /* 主内容区：悬停极浅底色；排除图标格、论文 pill、作者链、标题锚点、以图为首的卡片链等 */
-main a:not(.home-hero__social-link, .paper-card__link, .paper-card__author-link, .anchor, .repo-card, .friends-card):not(:has(> img)) {
+main a:not(.back-link, .year-link, .home-hero__social-link, .paper-card__link, .paper-card__author-link, .anchor, .repo-card, .friends-card):not(:has(> img)) {
 	padding: 0.1em 0.22em;
 	margin: -0.1em -0.22em;
 	border-radius: 0.22em;
@@ -312,7 +296,7 @@ main a:not(.home-hero__social-link, .paper-card__link, .paper-card__author-link,
 	-webkit-box-decoration-break: clone;
 }
 
-main a:not(.home-hero__social-link, .paper-card__link, .paper-card__author-link, .anchor, .repo-card, .friends-card):not(:has(> img)):hover {
+main a:not(.back-link, .year-link, .home-hero__social-link, .paper-card__link, .paper-card__author-link, .anchor, .repo-card, .friends-card):not(:has(> img)):hover {
 	background-color: var(--link-hover-bg);
 }
 
@@ -331,7 +315,7 @@ main a:not(.home-hero__social-link, .paper-card__link, .paper-card__author-link,
 	list-style: none;
 }
 .paper-card__surface {
-	--paper-card-bg: color-mix(in oklch, #fff 96%, rgb(var(--gray-light)) 4%);
+	--paper-card-bg: color-mix(in srgb, var(--surface) 96%, rgb(var(--gray-light)) 4%);
 	--paper-card-edge: rgba(var(--gray), 0.09);
 	box-sizing: border-box;
 	padding: 1.25rem 1.35rem;
@@ -521,9 +505,9 @@ main a:not(.home-hero__social-link, .paper-card__link, .paper-card__author-link,
 	border-radius: 4px;
 	overflow: hidden;
 	border: 1px solid rgba(var(--gray), 0.12);
-	background: color-mix(in oklch, rgb(var(--gray-light)) 96%, #fff 4%);
+	background: color-mix(in srgb, rgb(var(--gray-light)) 96%, var(--surface) 4%);
 	box-shadow:
-		inset 0 1px 0 rgba(255, 255, 255, 0.65),
+		inset 0 1px 0 var(--highlight),
 		0 2px 8px rgba(var(--gray), 0.08);
 	align-self: start;
 }
@@ -540,7 +524,7 @@ main a:not(.home-hero__social-link, .paper-card__link, .paper-card__author-link,
 	transform: scale(1.04);
 }
 .pub-page__intro {
-	font-size: 0.95rem;
+	font-size: var(--lead-size);
 	color: rgb(var(--gray));
 	margin: 0 0 1.25em;
 }
@@ -619,7 +603,7 @@ table {
 	font-weight: 600;
 	text-align: left;
 	color: rgb(var(--black));
-	background-color: color-mix(in oklch, white 52%, rgb(var(--gray-light)) 48%);
+	background-color: color-mix(in srgb, var(--surface) 52%, rgb(var(--gray-light)) 48%);
 }
 
 .prose th,
@@ -641,12 +625,12 @@ table {
 
 .prose tbody tr:nth-child(even),
 .home-prose tbody tr:nth-child(even) {
-	background-color: color-mix(in oklch, rgb(var(--gray-light)) 40%, white 60%);
+	background-color: color-mix(in srgb, rgb(var(--gray-light)) 40%, var(--surface) 60%);
 }
 
 .prose tbody tr:hover,
 .home-prose tbody tr:hover {
-	background-color: color-mix(in oklch, rgb(var(--gray-light)) 65%, white 35%);
+	background-color: color-mix(in srgb, rgb(var(--gray-light)) 65%, var(--surface) 35%);
 }
 
 .prose caption,
@@ -827,18 +811,18 @@ hr {
 	box-sizing: border-box;
 	border: 1px solid rgba(var(--gray), 0.11);
 	border-radius: 14px;
-	background: color-mix(in oklch, #fff 93%, rgb(var(--gray-light)) 7%);
+	background: color-mix(in srgb, var(--surface) 93%, rgb(var(--gray-light)) 7%);
 }
 
 .friends-application-guide .friends-exchange__notes {
 	box-sizing: border-box;
 	border: 1px solid rgba(var(--gray), 0.11);
 	border-radius: 14px;
-	background: color-mix(in oklch, #fff 94%, rgb(var(--gray-light)) 6%);
+	background: color-mix(in srgb, var(--surface) 94%, rgb(var(--gray-light)) 6%);
 }
 
 .friends-application-guide .friends-exchange__field {
-	background: color-mix(in oklch, #fff 90%, rgb(var(--gray-light)) 10%);
+	background: color-mix(in srgb, var(--surface) 90%, rgb(var(--gray-light)) 10%);
 	border: 1px solid rgba(var(--gray), 0.09);
 	border-radius: 8px;
 }
@@ -846,11 +830,11 @@ hr {
 .friends-application-guide .friends-template {
 	border: 1px solid rgba(var(--gray), 0.09);
 	border-radius: 8px;
-	background: color-mix(in oklch, #fff 95%, rgb(var(--gray-light)) 5%);
+	background: color-mix(in srgb, var(--surface) 95%, rgb(var(--gray-light)) 5%);
 }
 
 .friends-application-guide .friends-template__toolbar {
-	background: color-mix(in oklch, #fff 92%, rgb(var(--gray-light)) 8%);
+	background: color-mix(in srgb, var(--surface) 92%, rgb(var(--gray-light)) 8%);
 	border-bottom: 1px solid rgba(var(--gray), 0.08);
 }
 
@@ -861,7 +845,7 @@ hr {
 	line-height: 1.55;
 	font-family: var(--font-mono);
 	color: rgb(var(--gray-dark));
-	background: color-mix(in oklch, #fff 91%, rgb(var(--gray-light)) 9%);
+	background: color-mix(in srgb, var(--surface) 91%, rgb(var(--gray-light)) 9%);
 	border: none;
 	border-radius: 0;
 }
@@ -880,7 +864,7 @@ hr {
 	padding: 0.35em;
 	border-radius: 6px;
 	border: 1px solid rgba(var(--gray), 0.15);
-	background: color-mix(in oklch, #fff 88%, rgb(var(--gray-light)) 12%);
+	background: color-mix(in srgb, var(--surface) 88%, rgb(var(--gray-light)) 12%);
 	color: rgb(var(--gray-dark));
 }
 
@@ -898,7 +882,7 @@ hr {
 
 .friends-application-guide button.friends-copy-btn .friends-copy-btn__icon--success {
 	display: none;
-	color: rgb(22, 120, 65);
+	color: var(--success);
 }
 
 .friends-application-guide button.friends-copy-btn.friends-copy-btn--copied .friends-copy-btn__icon--idle {
@@ -911,7 +895,7 @@ hr {
 
 /* GitHub 仓库卡片（由 src/plugins/rehype-repo-card.mjs 在构建时生成） */
 a.repo-card {
-	--repo-card-bg: color-mix(in oklch, #fff 96%, rgb(var(--gray-light)) 4%);
+	--repo-card-bg: color-mix(in srgb, var(--surface) 96%, rgb(var(--gray-light)) 4%);
 	--repo-card-edge: rgba(var(--gray), 0.16);
 	display: flex;
 	flex-direction: column;
@@ -1023,7 +1007,7 @@ a.repo-card:hover .repo-card__arrow {
 	font-size: 0.72rem;
 }
 .repo-card-error {
-	color: #b42318;
+	color: var(--error);
 	font-size: 0.9rem;
 }
 
@@ -1065,4 +1049,74 @@ a.repo-card:hover .repo-card__arrow {
 }
 html[data-post-lang='en'] .img-missing::after {
 	content: 'Original image is no longer available';
+}
+
+main h1.page-title {
+	margin: 0 0 0.4rem;
+	font-family: var(--font-sans);
+	font-size: 1.875rem;
+	font-weight: 800;
+	line-height: 1.28;
+	letter-spacing: normal;
+	color: rgb(var(--black));
+}
+
+/* Keep short pages flush with the viewport bottom, without fixing the footer. */
+body:has(> footer) {
+	box-sizing: border-box;
+	min-height: 100vh;
+	min-height: 100dvh;
+	display: flex;
+	flex-direction: column;
+}
+body > footer { margin-top: auto; }
+main.page-shell {
+	box-sizing: border-box;
+	width: min(var(--page-width), 100% - 2 * var(--page-gutter));
+	max-width: 100%;
+	margin: 0 auto;
+	padding: var(--page-top) 0 var(--page-bottom);
+}
+main.page-shell.reading { --page-width: var(--reading-width); }
+main .page-lead { font-size: var(--lead-size); line-height: 1.55; color: rgb(var(--gray)); }
+time { font-variant-numeric: tabular-nums; }
+.filter-row:not([hidden]) {
+	display:flex;
+	gap:1.4rem;
+	overflow-x:auto;
+	overscroll-behavior-inline:contain;
+	scrollbar-width:thin;
+	border-bottom:1px solid rgba(var(--gray),.2);
+	margin:.5rem 0 1rem;
+}
+.filter-row > :is(button,a) {
+	display:inline-flex;
+	align-items:center;
+	justify-content:center;
+	flex:none;
+	gap:.25rem;
+	box-sizing:border-box;
+	min-height:var(--tap-size);
+	min-width:var(--tap-size);
+	padding:0;
+	margin:0;
+	font:500 var(--meta-size)/1.4 var(--font-sans);
+	color:rgb(var(--gray));
+	background:none;
+	border:0;
+	border-bottom:2px solid transparent;
+	white-space:nowrap;
+	text-decoration:none;
+	cursor:pointer;
+}
+.filter-row > :is(button,a):focus-visible { outline-offset:-3px; }
+.filter-row > :is(button,a):hover { color:var(--accent); }
+.filter-row > :is([aria-pressed=true],[aria-current]) {
+	color:var(--accent);
+	border-bottom-color:currentColor;
+	font-weight:700;
+}
+@media(max-width:680px) {
+	.filter-row:not([hidden]) { gap:1rem; }
+	.pub-filter.filter-row:not([hidden]) { gap:.55rem; }
 }

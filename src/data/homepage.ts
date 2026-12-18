@@ -9,7 +9,7 @@ export const homeHero = {
 	/** 名字上方的一行小字 */
 	eyebrow: 'Ph.D. Student · PolyU Fashion & Textiles · Hong Kong',
 	tagline: 'I have a little dream to chase, and I have a long way to go.',
-	updated: 'Last updated: 2026-07-12',
+	updated: 'Last updated: Jul 12, 2026',
 	/** 头像：换图时改 import 路径或文件名 */
 	avatar: avatarImage,
 };
@@ -166,4 +166,3 @@ export const publicationsMoreHref = '/publication';
 
 export const commentsPlaceholder =
 	'评论未启用。';
-

@@ -7,5 +7,5 @@
 
 ### Reviewer
 
-* Conference: CVPR'{24-26} (<a href="https://x.com/CVPR/status/1793616950314369239" target="_blank" rel="noopener noreferrer">2024 Outstanding Reviewer</a>, top 2%), BMVC'26, ICCV'25, ACMMM'23
+* Conference: CVPR'{24-27} (<a href="https://x.com/CVPR/status/1793616950314369239" target="_blank" rel="noopener noreferrer">2024 Outstanding Reviewer</a>, top 2%), BMVC'26, ICCV'25, ACMMM'23
 * Transaction: TII'26, TMM'23

@@ -1,0 +1,13 @@
+---
+interface Props { href: string; label: string; category?: string }
+const { href, label, category } = Astro.props;
+---
+<nav aria-label="Breadcrumb">
+	<a class="back-link" href={href}>← {label}</a>
+	{category && <><span aria-hidden="true">/</span><a class="back-link" href={`/blog/category/${encodeURIComponent(category.trim())}/`}>{category}</a></>}
+</nav>
+<style>
+	nav { display:flex; gap:.65rem; align-items:center; margin:-.65rem 0 .5rem; font-size:var(--meta-size); color:rgb(var(--gray)); }
+	nav a.back-link { display:inline-flex; align-items:center; min-height:var(--tap-size); color:var(--accent); text-decoration:none; font-size:inherit; }
+	nav a:hover { text-decoration:underline; text-underline-offset:.25em; }
+</style>

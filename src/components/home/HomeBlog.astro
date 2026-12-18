@@ -8,7 +8,7 @@ interface Props {
 	moreHref?: string;
 }
 
-const { posts, title = 'Selected Posts', moreHref = '/blog' } = Astro.props;
+const { posts, title = 'Selected Writing', moreHref = '/blog' } = Astro.props;
 ---
 
 <section class="home-section home-blog" id="blog">
@@ -58,14 +58,14 @@ const { posts, title = 'Selected Posts', moreHref = '/blog' } = Astro.props;
 		border-bottom: none;
 	}
 	.home-blog__date {
-		font-size: 0.72rem;
+		font-size: var(--meta-size);
 		color: rgb(var(--gray));
 		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
 	}
 	.home-blog__title {
 		font-size: 1.02rem;
-		font-weight: 700;
+		font-weight: 400;
 		color: rgb(var(--black));
 		text-decoration: none;
 		transition: transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1);

@@ -5,11 +5,7 @@ import GalleryCard from '../../components/GalleryCard.astro';
 import Header from '../../components/Header.astro';
 import { galleryConfig } from '../../data/gallery';
 import { siteVisibility } from '../../data/siteVisibility';
-import {
-	buildGalleryImageVariant,
-	listGalleryImageFiles,
-	resolveCoverFilename,
-} from '../../utils/galleryImages';
+import { buildAlbumGalleryImages } from '../../utils/galleryImages';
 
 if (!siteVisibility.gallery) {
 	return Astro.redirect('/404');
@@ -17,194 +13,152 @@ if (!siteVisibility.gallery) {
 
 const albums = await Promise.all(
 	galleryConfig.albums.map(async (album) => {
-		const files = listGalleryImageFiles(album.id);
-		const coverFilename = resolveCoverFilename(album.cover, files);
-		const coverSrc = coverFilename
-			? (await buildGalleryImageVariant(album.id, coverFilename)).thumb
-			: '';
-		const photoCount = files.length;
-		return { album, coverSrc, photoCount };
+		const images = await buildAlbumGalleryImages(album.id);
+		return { album, images };
 	}),
 );
 
-const allTags = [...new Set(galleryConfig.albums.flatMap((a) => a.tags ?? []))].sort();
+const photos = albums.flatMap(({album, images}) =>
+	images.map((image, index) => ({album, image, index})));
 ---
-
 <!doctype html>
-<html lang="zh-Hans">
-	<head>
-		<BaseHead title="Gallery" description="记录生活中的美好瞬间" />
-		<style>
-			main.gallery-page {
-				width: min(960px, calc(100% - 2rem));
-				margin: 0 auto;
-				padding: 1.75rem 1rem 3.5rem;
-				box-sizing: border-box;
-			}
-
-			.gallery-page__hero {
-				margin-bottom: 1.75rem;
-			}
-
-			.gallery-page__title {
-				margin: 0 0 0.4rem;
-				font-size: 1.5rem;
-				font-weight: 600;
-				letter-spacing: -0.03em;
-				color: rgb(var(--black));
-			}
-
-			.gallery-page__subtitle {
-				margin: 0 0 1.25rem;
-				font-size: 0.9rem;
-				color: rgb(var(--gray));
-			}
-
-			/* 筛选按钮（与 FriendsMatrix 一致） */
-			.gallery-filter {
-				display: flex;
-				flex-wrap: wrap;
-				align-items: center;
-				gap: 0.4rem 0.5rem;
-			}
-
-			.gallery-filter__btn {
-				cursor: pointer;
-				border: 1px solid rgba(var(--gray), 0.14);
-				padding: 0.32em 0.78em;
-				font-size: 0.75rem;
-				font-weight: 500;
-				font-family: inherit;
-				letter-spacing: 0.02em;
-				border-radius: 999px;
-				background: transparent;
-				color: rgb(var(--gray-dark));
-				transition:
-					background 0.16s ease,
-					color 0.16s ease,
-					border-color 0.16s ease;
-			}
-
-			.gallery-filter__btn:hover {
-				border-color: rgba(var(--gray), 0.22);
-				background: color-mix(in oklch, rgb(var(--gray-light)) 96%, var(--accent) 4%);
-				color: rgb(var(--black));
-			}
-
-			.gallery-filter__btn--active {
-				background: color-mix(in oklch, var(--accent) 13%, #fff 87%);
-				border-color: color-mix(in oklch, var(--accent) 32%, rgb(var(--gray-light)) 68%);
-				color: color-mix(in oklch, var(--accent) 42%, rgb(var(--black)) 58%);
-				font-weight: 600;
-			}
-
-			.gallery-filter__btn--active:hover {
-				background: color-mix(in oklch, var(--accent) 18%, #fff 82%);
-				border-color: color-mix(in oklch, var(--accent) 38%, rgb(var(--gray)) 62%);
-				color: color-mix(in oklch, var(--accent) 48%, rgb(var(--black)) 52%);
-			}
-
-			/* 相册卡片网格 */
-			.gallery-grid {
-				margin-top: 1.5rem;
-				display: grid;
-				grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
-				gap: 1rem;
-			}
-
-			.gallery-grid__item[hidden] {
-				display: none;
-			}
-
-			@media (prefers-reduced-motion: reduce) {
-				.gallery-filter__btn {
-					transition: none;
-				}
-			}
-		</style>
-	</head>
+<html lang="en">
+	<head><BaseHead title="Gallery" description="Moments from research, friendship, and everyday life." /></head>
 	<body>
 		<Header />
-		<main class="gallery-page">
-			<div class="gallery-page__hero">
-				<h1 class="gallery-page__title">Gallery</h1>
-				<p class="gallery-page__subtitle">Record the beautiful moments in life</p>
-				{
-					allTags.length > 0 && (
-						<div class="gallery-filter" role="tablist" aria-label="Filter by tags" data-gallery-filter>
-							<button
-								type="button"
-								class="gallery-filter__btn gallery-filter__btn--active"
-								role="tab"
-								aria-selected="true"
-								data-filter="all"
-							>
-								All
-							</button>
-							{allTags.map((tag) => (
-								<button
-									type="button"
-									class="gallery-filter__btn"
-									role="tab"
-									aria-selected="false"
-									data-filter={tag}
-								>
-									{tag}
-								</button>
-							))}
-						</div>
-					)
-				}
+		<main class="page-shell gallery-page">
+			<div class="toolbar">
+				<h1 class="page-title">Gallery</h1>
+				<div class="switch" role="group" aria-label="Gallery view" hidden>
+					<button aria-pressed="true" data-view="photos">Photos</button>
+					<button aria-pressed="false" data-view="albums">Albums</button>
+				</div>
 			</div>
-			<div class="gallery-grid" data-gallery-grid>
-				{
-					albums.map(({ album, coverSrc, photoCount }) => (
-						<div
-							class="gallery-grid__item"
-							data-tags={(album.tags ?? []).join('\n')}
-						>
-							<GalleryCard album={album} coverSrc={coverSrc} photoCount={photoCount} />
-						</div>
-					))
-				}
+			<div id="photos" class="grid">
+				{photos.map(({image, album, index}) => (
+					<a href={`/gallery/${album.id}/?photo=${index+1}`} data-full={image.full} data-album={album.name}
+						aria-label={`${album.name}, photo ${index+1}`}>
+						<img src={image.thumb} alt="" decoding="async" />
+					</a>
+				))}
 			</div>
+			<div id="albums" class="grid" hidden>
+				{albums.map(({album, images}) => <GalleryCard album={album} images={images} />)}
+			</div>
+			<p>{photos.length} Photos · {albums.length} Albums</p>
 		</main>
 		<Footer />
+		<dialog aria-label="Photo viewer">
+			<div class="viewer">
+				<img alt="" />
+				<div class="caption" aria-live="polite"></div>
+				<button class="close" aria-label="Close">×</button>
+				<button class="prev" aria-label="Previous photo">‹</button>
+				<button class="next" aria-label="Next photo">›</button>
+			</div>
+		</dialog>
 	</body>
 </html>
 
-<script is:inline>
-	(function () {
-		var filterRoot = document.querySelector('[data-gallery-filter]');
-		var grid = document.querySelector('[data-gallery-grid]');
-		if (!filterRoot || !grid) return;
+<style>
+	.toolbar { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:1.6rem; }
+	main h1.page-title { margin:0; }
+	button { font:inherit; background:none; border:0; color:inherit; cursor:pointer; }
+	.switch:not([hidden]) { position:relative; isolation:isolate; display:grid; grid-template-columns:1fr 1fr; padding:3px; border-radius:99px; background:rgba(100,110,125,.11); }
+	.switch button { font-size:var(--meta-size); font-weight:500; color:rgb(var(--gray-dark)); border-radius:99px; padding:.45rem 1rem; }
+	.switch button[aria-pressed=true] { color:rgb(var(--black)); }
+	.switch::before {
+		content:"";
+		position:absolute;
+		z-index:-1;
+		inset:3px auto 3px 3px;
+		width:calc(50% - 3px);
+		background:var(--surface);
+		border-radius:99px;
+		box-shadow:0 1px 5px #16233821,0 0 0 .5px #1623380d;
+	}
+	.switch:has([data-view=albums][aria-pressed=true])::before { transform:translateX(100%); }
+	.grid:not([hidden]) { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:clamp(4px,.65vw,9px); }
+	#albums { gap:1.6rem 1rem; }
+	#photos a { display:block; aspect-ratio:1; padding:0; margin:0; border-radius:9px; overflow:hidden; background:rgb(var(--gray-light)); cursor:zoom-in; }
+	#photos img { width:100%; height:100%; display:block; object-fit:cover; }
+	p { text-align:center; font-size:.82rem; color:rgb(var(--gray)); margin:1.6rem 0 0; }
+	dialog { width:100%; height:100dvh; max-width:none; max-height:none; padding:0; border:0; background:transparent; color:var(--surface); }
+	dialog::backdrop { background:rgba(10,12,15,.91); backdrop-filter:blur(18px); }
+	:global(body:has(dialog[open])) { overflow:hidden; }
+	.viewer { height:100%; display:grid; place-items:center; position:relative; }
+	.viewer img { max-width:100%; max-height:calc(100dvh - 8rem); border-radius:5px; }
+	.caption { position:absolute; bottom:1.25rem; font-size:.88rem; }
+	.viewer button { position:absolute; background:#333a; backdrop-filter:blur(12px); width:44px; height:44px; border-radius:50%; font:28px/1 Arial,sans-serif; }
+	.close { right:1rem; top:1rem; }
+	.prev { left:1rem; }
+	.next { right:1rem; }
+	@media(max-width:680px) {
+		.grid:not([hidden]) { grid-template-columns:repeat(3,minmax(0,1fr)); }
+		#albums { grid-template-columns:repeat(2,minmax(0,1fr)); }
+		#photos a { border-radius:5px; }
+		.switch button { padding:.5rem .65rem; min-height:var(--tap-size); }
+		.prev,.next { bottom:.65rem; }
+	}
+	@media(prefers-reduced-motion:no-preference) {
+		.switch::before { transition:transform var(--motion-slide); }
+		.grid:not([hidden]),dialog[open] .viewer img { animation:appear .27s ease-out; }
+		@keyframes appear { from { opacity:0; transform:translateY(4px); } }
+		#photos img { transition:transform .35s ease; }
+		#photos a:hover img { transform:scale(1.045); }
+	}
+</style>
 
-		var buttons = filterRoot.querySelectorAll('[data-filter]');
-		var items = grid.querySelectorAll('.gallery-grid__item');
-
-		function setActive(activeBtn) {
-			buttons.forEach(function (b) {
-				b.classList.toggle('gallery-filter__btn--active', b === activeBtn);
-				b.setAttribute('aria-selected', b === activeBtn ? 'true' : 'false');
-			});
+<script>
+	const controls = document.querySelector<HTMLElement>('.gallery-page .switch')!;
+	const tabs = controls.querySelectorAll<HTMLButtonElement>('button');
+	controls.hidden = false;
+	function setView() {
+		const view = location.hash === '#albums' ? 'albums' : 'photos';
+		for (const tab of tabs) {
+			const selected = tab.dataset.view === view;
+			tab.setAttribute('aria-pressed', String(selected));
+			document.getElementById(tab.dataset.view!)!.hidden = !selected;
 		}
-
-		function applyFilter(tag) {
-			items.forEach(function (item) {
-				var raw = item.getAttribute('data-tags') || '';
-				var tags = raw ? raw.split('\n').filter(Boolean) : [];
-				var show = tag === 'all' || tags.indexOf(tag) !== -1;
-				if (show) item.removeAttribute('hidden');
-				else item.setAttribute('hidden', '');
-			});
-		}
-
-		buttons.forEach(function (btn) {
-			btn.addEventListener('click', function () {
-				var tag = btn.getAttribute('data-filter') || 'all';
-				setActive(btn);
-				applyFilter(tag);
-			});
-		});
-	})();
+	}
+	for (const tab of tabs) tab.onclick = () => {
+		history.replaceState(null, '', location.pathname + location.search + '#' + tab.dataset.view);
+		setView();
+	};
+	setView();
+	window.addEventListener('hashchange', setView);
+	const dialog = document.querySelector<HTMLDialogElement>('dialog[aria-label="Photo viewer"]')!;
+	const photo = dialog.querySelector('img')!;
+	const links = [...document.querySelectorAll<HTMLAnchorElement>('#photos a')];
+	let current = 0;
+	function show(index: number) {
+		current = (index + links.length) % links.length;
+		const link = links[current];
+		photo.src = link.dataset.full!;
+		photo.alt = link.getAttribute('aria-label')!;
+		dialog.querySelector('.caption')!.textContent = link.dataset.album + '  ·  ' + (current + 1) + ' / ' + links.length;
+	}
+	links.forEach((link, index) => link.onclick = event => {
+		if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+		event.preventDefault();
+		show(index);
+		dialog.showModal();
+	});
+	dialog.querySelector('.close')!.addEventListener('click', () => dialog.close());
+	dialog.querySelector('.prev')!.addEventListener('click', () => show(current - 1));
+	dialog.querySelector('.next')!.addEventListener('click', () => show(current + 1));
+	dialog.querySelector('.viewer')!.addEventListener('click', e => { if (e.target === e.currentTarget) dialog.close(); });
+	dialog.onkeydown = e => {
+		if (e.key === 'ArrowRight') show(current + 1);
+		if (e.key === 'ArrowLeft') show(current - 1);
+	};
+	let start: Touch | undefined;
+	dialog.ontouchstart = e => { start = e.touches.length === 1 ? e.touches[0] : undefined; };
+	dialog.ontouchend = e => {
+		if (!start) return;
+		const dx = e.changedTouches[0].clientX - start.clientX;
+		const dy = e.changedTouches[0].clientY - start.clientY;
+		start = undefined;
+		if (Math.abs(dx) > Math.max(50, Math.abs(dy) * 1.5)) show(current + (dx < 0 ? 1 : -1));
+	};
 </script>

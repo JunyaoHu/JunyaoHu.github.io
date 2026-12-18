@@ -1,0 +1,15 @@
+:root {
+	--page-width: 960px;
+	--reading-width: 800px;
+	--page-gutter: 32px;
+	--page-top: 2.5rem;
+	--page-bottom: 4rem;
+	--section-size: clamp(1.3rem, 3.2vw, 1.5rem);
+	--year-size: 1.125rem;
+	--lead-size: .9375rem;
+	--meta-size: .8125rem;
+	--label-size: .75rem;
+	--tap-size: 44px;
+}
+@media (max-width:1024px) { :root { --page-gutter:24px; } }
+@media (max-width:680px) { :root { --page-gutter:20px; } }

@@ -12,50 +12,21 @@ const ourLabCount = friends.filter((f) => f.ourLab).length;
 ---
 
 <div class="friends-matrix" data-friends-matrix>
-	{
-		categories.length > 0 && (
-			<div class="friends-filter" role="tablist" aria-label="Filter by professional category">
-				<button
-					type="button"
-					class="friends-filter__btn friends-filter__btn--active"
-					role="tab"
-					aria-selected="true"
-					data-friends-filter="all"
-				>
-					All ({friends.length})
-				</button>
-				{categories.map((cat) => (
-					<button
-						type="button"
-						class="friends-filter__btn"
-						role="tab"
-						aria-selected="false"
-						data-friends-filter={cat.label}
-					>
-						{cat.label} ({cat.count})
-					</button>
-				))}
-			</div>
-		)
-	}
-
-	<div class="friends-sort" role="group" aria-label="Order">
-		<span class="friends-sort__label">Order</span>
-		<button type="button" class="friends-filter__btn" data-friends-sort="az" aria-pressed="false">A–Z</button>
-		<button type="button" class="friends-filter__btn friends-filter__btn--active" data-friends-sort="random" aria-pressed="true">Random</button>
-		{
-			ourLabCount > 0 && (
-				<>
-					<span class="friends-sort__sep" aria-hidden="true" />
-					<button type="button" class="friends-filter__btn" data-friends-lab aria-pressed="false">
-						Our Lab only ({ourLabCount})
-					</button>
-				</>
-			)
-		}
+	<div class="tools">
+		<input type="search" placeholder="Search friends" aria-label="Search friends" />
+		<select aria-label="Research area">
+			<option value="">All areas ({friends.length})</option>
+			{categories.map(cat => <option value={cat.label}>{cat.label} ({cat.count})</option>)}
+		</select>
+		{ourLabCount > 0 && <label><input type="checkbox" /> Our Lab ({ourLabCount})</label>}
 	</div>
-
-	<ul class="friends-grid">
+	<div class="order">
+		<span role="status">{friends.length} friends</span>
+		<button type="button" aria-pressed="true" data-order="random">Random</button>
+		<button type="button" aria-pressed="false" data-order="az">A–Z</button>
+	</div>
+	<div class="empty" hidden>No matches. <button type="button">Clear filters</button></div>
+<ul class="friends-grid">
 		{
 			friends.map((f) => (
 				<li class="friends-grid__item" data-friends-card>
@@ -69,7 +40,7 @@ const ourLabCount = friends.filter((f) => f.ourLab).length;
 					>
 						{/* 头像：没填或加载失败时，退回显示名字首字 */}
 						<span class="friends-card__avatar friends-card__avatar--fallback" aria-hidden="true">
-							{Array.from(f.title.trim())[0]?.toUpperCase()}
+							{f.title.trim().split(/\s+/).slice(0, 2).map(word => Array.from(word)[0]).join('').toUpperCase()}
 							{f.imgurl && (
 								<img
 									src={f.imgurl}
@@ -94,325 +65,146 @@ const ourLabCount = friends.filter((f) => f.ourLab).length;
 	</ul>
 </div>
 
-<script is:inline>
-	(function () {
-		document.querySelectorAll('[data-friends-matrix]').forEach(function (root) {
-			var grid = root.querySelector('.friends-grid');
-			var cards = Array.from(root.querySelectorAll('[data-friends-card]'));
-			var filterButtons = root.querySelectorAll('[data-friends-filter]');
-			var sortButtons = root.querySelectorAll('[data-friends-sort]');
-			var sortMode = 'random';
-			var currentCat = 'all';
-			var labOnly = false; // 「只看本实验室」是独立开关，和方向筛选叠加
-			var labButton = root.querySelector('[data-friends-lab]');
+<script>
+	const root = document.querySelector<HTMLElement>('[data-friends-matrix]')!;
+	const grid = root.querySelector('ul')!;
+	const cards = [...grid.querySelectorAll('li')];
+	const area = root.querySelector('select')!;
+	const search = root.querySelector<HTMLInputElement>('[type=search]')!;
+	const lab = root.querySelector<HTMLInputElement>('[type=checkbox]');
+	const empty = root.querySelector<HTMLElement>('.empty')!;
+	const status = root.querySelector('[role=status]')!;
+	const entries = cards.map(card => ({
+		card,
+		link: card.querySelector('a')!,
+		name: card.querySelector('.friends-card__title')!.textContent.trim(),
+		text: card.querySelector('.friends-card__body')!.textContent.toLowerCase(),
+	}));
 
-			function nameOf(li) {
-				var t = li.querySelector('.friends-card__title');
-				return t ? t.textContent.trim() : '';
+	function filterFriends() {
+		const query = search.value.trim().toLowerCase();
+		const matches = entries.filter(({link,text}) =>
+			(!lab?.checked || link.hasAttribute('data-our-lab')) && text.includes(query));
+		for (const option of area.options) {
+			const n = matches.filter(({link}) => !option.value || link.dataset.category === option.value).length;
+			option.disabled = !!option.value && n === 0 && !option.selected;
+			option.dataset.count = String(n);
+			option.text = CSS.supports('appearance', 'base-select')
+				? (option.value || 'All areas')
+				: (option.value || 'All areas') + ' (' + n + ')';
+		}
+		const visible = new Set(matches.filter(({link}) => !area.value || link.dataset.category === area.value));
+		for (const entry of entries) entry.card.hidden = !visible.has(entry);
+		status.textContent = visible.size + (visible.size === 1 ? ' friend' : ' friends');
+		empty.hidden = visible.size > 0;
+	}
+	search.addEventListener('input', filterFriends);
+	area.addEventListener('change', filterFriends);
+	lab?.addEventListener('change', filterFriends);
+	empty.querySelector('button')!.onclick = () => {
+		search.value = area.value = '';
+		if (lab) lab.checked = false;
+		filterFriends();
+		search.focus();
+	};
+	const buttons = root.querySelectorAll<HTMLButtonElement>('[data-order]');
+	buttons.forEach(button => button.onclick = () => {
+		buttons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+		if (button.dataset.order === 'az') {
+			entries.sort((a,b) => a.name.localeCompare(b.name, 'en', {sensitivity:'base'}));
+		} else {
+			for (let i = entries.length - 1; i > 0; i--) {
+				const j = Math.floor(Math.random() * (i + 1));
+				[entries[i], entries[j]] = [entries[j], entries[i]];
 			}
-
-			// 排序：A–Z 按名字首字母；Random 每次打乱
-			function applyOrder() {
-				var ordered = cards.slice();
-				if (sortMode === 'az') {
-					ordered.sort(function (x, y) {
-						return nameOf(x).localeCompare(nameOf(y), 'en', { sensitivity: 'base' });
-					});
-				} else {
-					for (var i = ordered.length - 1; i > 0; i--) {
-						var j = Math.floor(Math.random() * (i + 1));
-						var temp = ordered[i];
-						ordered[i] = ordered[j];
-						ordered[j] = temp;
-					}
-				}
-				ordered.forEach(function (card) { grid.appendChild(card); });
-			}
-
-			function setPressed(buttons, activeBtn, attr) {
-				buttons.forEach(function (b) {
-					b.classList.toggle('friends-filter__btn--active', b === activeBtn);
-					b.setAttribute(attr, b === activeBtn ? 'true' : 'false');
-				});
-			}
-
-			// 括号里的数字跟着另一个条件变：方向按钮按「是否只看本实验室」计数，Our Lab 按当前方向计数
-			function setCount(btn, n) {
-				btn.textContent = btn.textContent.replace(/\(\d+\)\s*$/, '(' + n + ')');
-			}
-			function updateCounts() {
-				var info = cards.map(function (li) {
-					var a = li.querySelector('a[data-category]');
-					return {
-						category: a ? a.getAttribute('data-category') : '',
-						lab: !!a && a.hasAttribute('data-our-lab'),
-					};
-				});
-				filterButtons.forEach(function (btn) {
-					var cat = btn.getAttribute('data-friends-filter') || 'all';
-					var n = info.filter(function (c) {
-						return (cat === 'all' || c.category === cat) && (!labOnly || c.lab);
-					}).length;
-					setCount(btn, n);
-					// 没有人的方向变灰、不可点（当前选中的那个除外，否则无法切走）
-					btn.disabled = n === 0 && cat !== currentCat;
-				});
-				if (labButton) {
-					setCount(labButton, info.filter(function (c) {
-						return c.lab && (currentCat === 'all' || c.category === currentCat);
-					}).length);
-				}
-			}
-
-			function applyFilter(cat) {
-				cards.forEach(function (li) {
-					var a = li.querySelector('a[data-category]');
-					var category = a ? a.getAttribute('data-category') : '';
-					var show =
-						(cat === 'all' || category === cat) &&
-						(!labOnly || (!!a && a.hasAttribute('data-our-lab')));
-					if (show) li.removeAttribute('hidden');
-					else li.setAttribute('hidden', '');
-				});
-				updateCounts();
-			}
-
-			filterButtons.forEach(function (btn) {
-				btn.addEventListener('click', function () {
-					setPressed(filterButtons, btn, 'aria-selected');
-					currentCat = btn.getAttribute('data-friends-filter') || 'all';
-					applyFilter(currentCat);
-				});
-			});
-
-			if (labButton) {
-				labButton.addEventListener('click', function () {
-					labOnly = !labOnly;
-					labButton.classList.toggle('friends-filter__btn--active', labOnly);
-					labButton.setAttribute('aria-pressed', labOnly ? 'true' : 'false');
-					// 打开后如果当前方向里没有本实验室的人，自动回到 All，避免停在空页面
-					if (labOnly && currentCat !== 'all') {
-						var any = cards.some(function (li) {
-							var a = li.querySelector('a[data-category]');
-							return a && a.hasAttribute('data-our-lab') && a.getAttribute('data-category') === currentCat;
-						});
-						if (!any) {
-							currentCat = 'all';
-							setPressed(filterButtons, root.querySelector('[data-friends-filter="all"]'), 'aria-selected');
-						}
-					}
-					applyFilter(currentCat);
-				});
-			}
-
-			sortButtons.forEach(function (btn) {
-				btn.addEventListener('click', function () {
-					sortMode = btn.getAttribute('data-friends-sort') === 'az' ? 'az' : 'random';
-					setPressed(sortButtons, btn, 'aria-pressed');
-					applyOrder();
-				});
-			});
-
-		});
-	})();
+		}
+		grid.append(...entries.map(e => e.card));
+	});
+	filterFriends();
 </script>
 
 <style>
-	.friends-matrix {
-		margin-bottom: 0;
+	.friends-matrix { --rule: 1px solid rgba(var(--gray), .22); }
+	.tools, .order, label, .friends-card { display:flex; align-items:center; }
+	.tools { gap:1rem; flex-wrap:wrap; font-size:.87rem; }
+	input[type=search], select {
+		font:inherit; color:inherit; background:transparent; padding:0 .8rem;
+		border:var(--rule); border-radius:5px; height:var(--tap-size); min-width:0; box-sizing:border-box;
 	}
-
-	.friends-filter {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.4rem 0.5rem;
-		margin-bottom: 1.25rem;
+	input[type=search] { flex:1 1 15rem; }
+	select { flex:0 1 17rem; cursor:pointer; }
+	@supports (appearance: base-select) {
+		select, select::picker(select) { appearance:base-select; }
+		select { align-items:center; white-space:nowrap; overflow:hidden; }
+		select:open, select:focus-visible { border-color:var(--accent); }
+		select::picker-icon { color:var(--accent); }
+		select:open::picker-icon { transform:rotate(180deg); }
+		select::picker(select) {
+			margin-block:.35rem;
+			padding:.35rem;
+			min-width:min(19rem, 92vw);
+			border:var(--rule);
+			border-radius:.65rem;
+			background:var(--surface);
+			box-shadow:0 8px 28px rgba(21,38,48,.12);
+		}
+		option {
+			display:flex;
+			align-items:center;
+			gap:.5rem;
+			padding:.7rem .75rem;
+			border-radius:.4rem;
+			font-size:.86rem;
+			color:rgb(var(--gray-dark));
+		}
+		option::checkmark { display:none; }
+		option::after {
+			content:attr(data-count);
+			margin-left:auto;
+			font-size:.8rem;
+			font-variant-numeric:tabular-nums;
+		}
+		option:hover:not(:disabled) { background:rgba(var(--gray),.08); }
+		option:checked, option:checked:hover:not(:disabled) {
+			background:color-mix(in srgb,var(--accent) 10%,var(--surface));
+			color:var(--accent);
+			font-weight:600;
+		}
+		option:disabled { opacity:.5; cursor:default; }
 	}
-
-.friends-filter {
-		margin-bottom: 0.6rem;
-	}
-	.friends-sort {
-		display: flex;
-		align-items: center;
-		gap: 0.4rem;
-		margin-bottom: 1.25rem;
-	}
-.friends-sort__sep {
-		width: 1px;
-		height: 1rem;
-		margin: 0 0.35rem;
-		background: rgba(var(--gray), 0.25);
-	}
-		.friends-sort__label {
-		margin-right: 0.15rem;
-		font-size: 0.75rem;
-		color: rgb(var(--gray));
-	}
-
-		.friends-filter__btn {
-		cursor: pointer;
-		border: 1px solid rgba(var(--gray), 0.14);
-		padding: 0.32em 0.78em;
-		font-size: 0.75rem;
-		font-weight: 500;
-		font-family: inherit;
-		letter-spacing: 0.02em;
-		border-radius: 999px;
-		background: transparent;
-		color: rgb(var(--gray-dark));
-		transition:
-			background 0.16s ease,
-			color 0.16s ease,
-			border-color 0.16s ease;
-	}
-
-.friends-filter__btn:disabled {
-		cursor: default;
-		opacity: 0.4;
-	}
-	.friends-filter__btn:disabled:hover {
-		border-color: rgba(var(--gray), 0.14);
-		background: transparent;
-		color: rgb(var(--gray-dark));
-	}
-
-		.friends-filter__btn:hover {
-		border-color: rgba(var(--gray), 0.22);
-		background: color-mix(in oklch, rgb(var(--gray-light)) 96%, var(--accent) 4%);
-		color: rgb(var(--black));
-	}
-
-	.friends-filter__btn--active {
-		background: color-mix(in oklch, var(--accent) 13%, #fff 87%);
-		border-color: color-mix(in oklch, var(--accent) 32%, rgb(var(--gray-light)) 68%);
-		color: color-mix(in oklch, var(--accent) 42%, rgb(var(--black)) 58%);
-		font-weight: 600;
-	}
-
-	.friends-filter__btn--active:hover {
-		background: color-mix(in oklch, var(--accent) 18%, #fff 82%);
-		border-color: color-mix(in oklch, var(--accent) 38%, rgb(var(--gray)) 62%);
-		color: color-mix(in oklch, var(--accent) 48%, rgb(var(--black)) 52%);
-	}
-
-	/* —— 头像墙：圆形头像 + 名字 + 灰色小字描述；悬停时头像放大 —— */
-	.friends-grid {
-		list-style: none;
-		margin: 0;
-		padding: 0.5rem 0 0;
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(7.25rem, 1fr));
-		gap: 1.75rem 0.5rem;
-	}
-
-	.friends-grid__item[hidden] {
-		display: none;
-	}
-
+	label { gap:.4rem; cursor:pointer; white-space:nowrap; min-height:var(--tap-size); }
+	input[type=checkbox] { accent-color:var(--accent); margin:0; }
+	.order { gap:1.25rem; margin-top:.85rem; border-bottom:1px solid rgb(var(--black)); }
+	.order, button, .empty { font-size:var(--meta-size); color:rgb(var(--gray)); }
+	.order span { margin-right:auto; }
+	button { background:none; border:none; padding:.65rem 0; font-family:inherit; cursor:pointer; border-bottom:2px solid transparent; }
+	button:hover, button[aria-pressed=true], .empty button { color:var(--accent); border-color:currentColor; }
+	.empty { padding:2rem 0; text-align:center; }
+	.friends-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); column-gap:2rem; list-style:none; margin:0; padding:0; }
+	.friends-grid__item { margin:0; border-bottom:var(--rule); }
 	.friends-card {
-		position: relative;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		text-align: center;
-		text-decoration: none;
-		color: inherit;
+		gap:.85rem; margin:0; padding:1.15rem 0; height:100%; box-sizing:border-box;
+		color:rgb(var(--black)); text-decoration:none; background:none;
 	}
-
+	.friends-card:hover, .friends-card:focus-visible { color:var(--accent); background:none; }
+	.friends-card::after { content:'↗'; margin-left:auto; color:rgb(var(--gray)); font-size:.83rem; }
+	.friends-card:hover::after { color:var(--accent); }
 	.friends-card__avatar {
-		flex-shrink: 0;
-		width: 4.75rem;
-		height: 4.75rem;
-		border-radius: 50%;
-		border: 1px solid rgba(var(--gray), 0.14);
-		background: rgb(var(--gray-light));
-		box-shadow: 0 1px 3px rgba(var(--black), 0.06);
-		transition:
-			transform 0.2s ease,
-			box-shadow 0.2s ease;
+		position:relative; flex:none; display:grid; place-items:center; width:3rem; height:3rem;
+		border-radius:50%; overflow:hidden; font-size:.92rem; font-weight:600;
+		color:var(--accent); background:color-mix(in srgb,var(--accent) 9%,var(--surface));
 	}
-
-	.friends-card:hover .friends-card__avatar,
-	.friends-card:focus-visible .friends-card__avatar {
-		transform: translateY(-3px) scale(1.08);
-		box-shadow:
-			0 0 0 3px color-mix(in oklch, var(--accent) 45%, transparent),
-			0 10px 22px rgba(var(--gray), 0.22);
-	}
-
-	.friends-card__avatar--fallback {
-		position: relative;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		overflow: hidden;
-		font-size: 1.6rem;
-		font-weight: 600;
-		line-height: 1;
-		color: rgb(var(--gray));
-	}
-/* 图片还在加载时不露出首字，只有图片缺失或加载失败（img 被移除）才显示 */
-	.friends-card__avatar--fallback:has(img) {
-		color: transparent;
-	}
-	.friends-card__avatar--fallback img {
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-	}
-
-	.friends-card__body {
-		min-width: 0;
-		max-width: 100%;
-		margin-top: 0.6rem;
-	}
-
-	.friends-card__title {
-		font-size: 0.875rem;
-		font-weight: 600;
-		line-height: 1.3;
-		color: rgb(var(--black));
-		overflow-wrap: anywhere;
-		transition: color 0.15s ease;
-	}
-
-	.friends-card:hover .friends-card__title {
-		color: var(--link-text);
-	}
-
-	/* 描述：名字下面的一行灰色小字 */
-	.friends-card__desc {
-		margin: 0.15rem 0 0;
-		font-size: 0.72rem;
-		line-height: 1.4;
-		color: rgb(var(--gray));
-		overflow-wrap: anywhere;
-		display: -webkit-box;
-		-webkit-line-clamp: 2;
-		-webkit-box-orient: vertical;
-		overflow: hidden;
-	}
-	.friends-card__desc:empty {
-		display: none;
-	}
-
-	@media (max-width: 480px) {
-		.friends-grid {
-			grid-template-columns: repeat(auto-fill, minmax(5.75rem, 1fr));
-			gap: 1.4rem 0.4rem;
-		}
-		.friends-card__avatar {
-			width: 4rem;
-			height: 4rem;
-		}
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.friends-card__avatar {
-			transition: none;
-		}
+	.friends-card__avatar img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:var(--surface); }
+	.friends-card__body { min-width:0; overflow-wrap:anywhere; line-height:1.4; }
+	.friends-card__title { font-size:.94rem; font-weight:600; }
+	.friends-card__desc { margin:.2rem 0 0; font-size:.8rem; color:rgb(var(--gray)); }
+	.friends-card__desc:empty { display:none; }
+	@media(max-width:880px) { .friends-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+	@media(max-width:620px) {
+		.tools { gap:.5rem; }
+		input[type=search] { flex-basis:100%; font-size:1rem; }
+		select { flex:1 1 0; }
+		.friends-grid { grid-template-columns:minmax(0,1fr); }
+		.friends-card { padding:.8rem 0; }
 	}
 </style>

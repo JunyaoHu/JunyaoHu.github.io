@@ -1,58 +1,84 @@
 ---
+import BlogArchive from '../../components/BlogArchive.astro';
 import BaseHead from '../../components/BaseHead.astro';
-import BlogCard from '../../components/BlogCard.astro';
 import Footer from '../../components/Footer.astro';
 import Header from '../../components/Header.astro';
 import { SITE_DESCRIPTION } from '../../consts';
 import { siteVisibility } from '../../data/siteVisibility';
-import { getListedPosts } from '../../utils/posts';
+import { getListedPosts, picks } from '../../utils/posts';
 
 if (!siteVisibility.blog) {
 	return Astro.redirect('/404');
 }
 
 const posts = await getListedPosts();
----
 
+const categories = [...new Set(posts.map(p => p.data.category?.trim()).filter(Boolean))];
+
+---
 <!doctype html>
 <html lang="zh-Hans">
-	<head>
-		<BaseHead title="Blog" description={SITE_DESCRIPTION} />
-		<style>
-			main.blog-index {
-				width: min(840px, calc(100% - 2rem));
-				max-width: 100%;
-				margin: 0 auto;
-				padding: 1.5rem 1rem 3.25rem;
-				box-sizing: border-box;
-			}
-			.blog-index__heading {
-				margin: 0 0 0.25rem;
-				padding-bottom: 0.85rem;
-				font-size: 1.65rem;
-				font-weight: 700;
-				letter-spacing: -0.03em;
-				color: rgb(var(--black));
-				border-bottom: 1px solid rgb(var(--black));
-			}
-			.blog-index__list {
-				list-style: none;
-				margin: 0;
-				padding: 0;
-				display: flex;
-				flex-direction: column;
-				gap: 0;
-			}
-		</style>
-	</head>
-	<body>
-		<Header />
-		<main class="blog-index">
-			<h1 class="blog-index__heading">Blog</h1>
-			<ul class="blog-index__list">
-				{posts.map((post) => <BlogCard post={post} />)}
-			</ul>
-		</main>
-		<Footer />
-	</body>
+<head>
+  <BaseHead title="Blog" description={SITE_DESCRIPTION} />
+</head>
+<body>
+  <Header />
+  <main class="page-shell writing">
+    <h1 class="page-title" lang="en">Blog</h1>
+    <p class="page-lead">这里收着我的年度回顾、学习笔记和项目记录。</p>
+    <section>
+      <h2><span>01</span>Selected Writing</h2>
+      <div class="picks">
+        {picks.map(([id, title, note]) => posts.some(p => p.id === id) && (
+          <a href={`/blog/${id}/`}>{title} ↗<small>{note}</small></a>
+        ))}
+      </div>
+    </section>
+    <section id="archive">
+      <h2><span>02</span>All Writing <small aria-live="polite">{posts.length} 篇</small></h2>
+      <nav class="filter-row" aria-label="按分类筛选" hidden>
+        {['', ...categories].map(category => (
+          <button data-filter={category} aria-pressed={category === ''}>{category || 'All'}</button>
+        ))}
+      </nav>
+      <div class="archive-results"><BlogArchive posts={posts} /></div>
+    </section>
+  </main>
+  <Footer />
+</body>
 </html>
+<script>
+  const archive = document.querySelector('#archive')!;
+  archive.querySelector('nav')!.hidden = false;
+  const filters = archive.querySelectorAll<HTMLButtonElement>('button[data-filter]');
+  filters.forEach(button => button.addEventListener('click', () => {
+    const category = button.dataset.filter;
+    filters.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+    let count = 0;
+    archive.querySelectorAll<HTMLElement>('.row').forEach(row => {
+      row.hidden = !!category && row.dataset.category !== category;
+      if (!row.hidden) count += Number(row.dataset.count);
+    });
+    archive.querySelectorAll<HTMLElement>('.year').forEach(year => {
+      year.hidden = !year.querySelector('.row:not([hidden])');
+    });
+    archive.querySelector('[aria-live]')!.textContent = count + ' 篇';
+  }));
+</script>
+<style>
+  p,small { color:rgb(var(--gray)); }
+  p { margin:.4rem 0 0; }
+  h2 { display:flex; align-items:center; gap:1rem; margin:2.5rem 0 0; padding-bottom:.6rem; border-bottom:1px solid; font-size:var(--section-size); font-weight:700; letter-spacing:-.025em; line-height:1.15; }
+  h2 span { font-size:var(--label-size); font-weight:500; letter-spacing:.08em; }
+  span { color:var(--accent); }
+  small { font-size:var(--meta-size); font-weight:500; }
+  h2 small { margin-left:auto; }
+  a { text-decoration:none; color:inherit; background:none; }
+  a:hover { color:var(--accent); background:none; }
+  .picks { display:grid; grid-template-columns:repeat(2,1fr); gap:2rem; padding-top:1.3rem; }
+  .picks small { display:block; margin-top:.45rem; line-height:1.6; }
+  @media(max-width:720px){
+    .picks { grid-template-columns:1fr; gap:1rem; }
+    h2 { margin-top:1.8rem; }
+  }
+</style>

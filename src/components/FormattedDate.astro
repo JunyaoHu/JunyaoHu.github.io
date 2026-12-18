@@ -1,17 +1,18 @@
 ---
 interface Props {
 	date: Date;
+	short?: boolean;
 }
 
-const { date } = Astro.props;
+const { date, short = false } = Astro.props;
 ---
 
 <time datetime={date.toISOString()}>
 	{
 		date.toLocaleDateString('en-us', {
-			year: 'numeric',
+			year: short ? undefined : 'numeric',
 			month: 'short',
-			day: 'numeric',
+			day: '2-digit',
 		})
 	}
 </time>

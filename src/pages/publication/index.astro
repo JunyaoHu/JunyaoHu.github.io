@@ -5,6 +5,7 @@ import { publicationsGlobalNote } from '../../data/homepage';
 import { getAllPapersSorted, getPaperAuthorFilterRole } from '../../data/papers';
 
 const list = getAllPapersSorted();
+const years = [...new Set(list.map(p => p.year))].sort((a,b) => (b ?? 0) - (a ?? 0));
 const description = 'Publications — papers, links, and demos.';
 
 const filterCounts = {
@@ -26,15 +27,14 @@ const filterOptions = [
 ---
 
 <MarkdownPage title="Publications" description={description} wideContent>
-	<p class="pub-page__intro">{publicationsGlobalNote}</p>
-	<div class="pub-filter" role="tablist" aria-label="Filter publications">
+	<p class="page-lead pub-page__intro">{publicationsGlobalNote}</p>
+	<div class="pub-filter filter-row" role="group" aria-label="Filter publications">
 		{
 			filterOptions.map((option, index) => (
 				<button
 					type="button"
-					class:list={['pub-filter__btn', index === 0 && 'pub-filter__btn--active']}
-					role="tab"
-					aria-selected={index === 0 ? 'true' : 'false'}
+					class="pub-filter__btn"
+					aria-pressed={index === 0 ? 'true' : 'false'}
 					data-pub-filter={option.id}
 				>
 					{option.label}
@@ -43,107 +43,95 @@ const filterOptions = [
 			))
 		}
 	</div>
-	<ul class="paper-list" data-publication-list>
-		{list.map((p) => (
-			<PaperCard paper={p} authorFilter={getPaperAuthorFilterRole(p)} />
+	<div data-publication-list>
+		{years.map(year => (
+			<section class="pub-year">
+				<h2>{year ?? 'Undated'}</h2>
+				<ul class="paper-list">
+					{list.filter(p => p.year === year).map(p => (
+						<PaperCard paper={p} authorFilter={getPaperAuthorFilterRole(p)} />
+					))}
+				</ul>
+			</section>
 		))}
-	</ul>
+		<p class="empty" hidden>No publications in this category.</p>
+	</div>
+	<dialog aria-label="Paper preview" class="pub-preview">
+		<button type="button" aria-label="Close preview">×</button>
+		<img alt="" />
+		<p></p>
+	</dialog>
 </MarkdownPage>
 
-<style>
-	.pub-filter {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.4rem 0.5rem;
-		margin-bottom: 1.25rem;
-	}
+<script>
+	const root = document.querySelector('[data-publication-list]')!;
+	const filters = document.querySelectorAll<HTMLButtonElement>('[data-pub-filter]');
+	const groups = root.querySelectorAll<HTMLElement>('.pub-year');
+	filters.forEach(button => button.onclick = () => {
+		const role = button.dataset.pubFilter;
+		filters.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+		root.querySelectorAll<HTMLElement>('[data-paper-filter]').forEach(card => {
+			card.hidden = role !== 'all' && role !== card.dataset.paperFilter;
+		});
+		groups.forEach(group => group.hidden = !group.querySelector('[data-paper-filter]:not([hidden])'));
+		root.querySelector<HTMLElement>('.empty')!.hidden = [...groups].some(group => !group.hidden);
+	});
+	const dialog = document.querySelector<HTMLDialogElement>('.pub-preview')!;
+	const image = dialog.querySelector('img')!;
+	root.querySelectorAll<HTMLButtonElement>('.preview').forEach(button => button.onclick = () => {
+		const source = button.querySelector('img')!;
+		image.src = source.src;
+		image.alt = source.alt;
+		dialog.querySelector('p')!.textContent = button.closest('li')!.querySelector('h3')!.textContent.trim();
+		dialog.showModal();
+	});
+	dialog.onclick = event => {
+		if (event.target === dialog || event.target === dialog.querySelector('button')) dialog.close();
+	};
+</script>
 
-	.pub-filter__btn {
-		cursor: pointer;
-		border: 1px solid rgba(var(--gray), 0.14);
-		padding: 0.32em 0.78em;
-		font-size: 0.75rem;
-		font-weight: 500;
-		font-family: inherit;
-		letter-spacing: 0.02em;
-		border-radius: 999px;
-		background: transparent;
-		color: rgb(var(--gray-dark));
-		transition:
-			background 0.16s ease,
-			color 0.16s ease,
-			border-color 0.16s ease;
+<style is:global>
+	.pub-year { margin-top:2rem; }
+	.pub-year h2 {
+		display:flex;
+		align-items:center;
+		gap:1rem;
+		margin:0;
+		font-size:var(--year-size);
+		font-weight:600;
+		font-variant-numeric:tabular-nums;
+		color:var(--accent);
 	}
-
-	.pub-filter__count {
-		margin-left: 0.12em;
-		font-variant-numeric: tabular-nums;
-		color: rgb(var(--gray));
-		font-weight: 500;
+	.pub-year h2::after { content:''; flex:1; border-top:1px solid rgba(var(--gray),.24); }
+	.pub-year .paper-list { margin:0; padding:0; gap:0; }
+	.pub-year .paper-card { padding:1.3rem 0; margin:0; border-bottom:1px solid rgba(var(--gray),.17); }
+	.pub-year .paper-card:last-child { border-bottom:0; padding-bottom:0; }
+	.pub-year .paper-card__surface, :root.dark .pub-year .paper-card__surface {
+		background:none; border:0; padding:0; transform:none; box-shadow:none;
 	}
-
-	.pub-filter__btn--active .pub-filter__count {
-		color: color-mix(in oklch, var(--accent) 38%, rgb(var(--gray)) 62%);
+	.pub-year .preview {
+		display:block; position:relative; border:0; background:none; padding:0; width:100%;
+		cursor:zoom-in; outline-offset:-3px;
 	}
-
-	.pub-filter__btn:hover {
-		border-color: rgba(var(--gray), 0.22);
-		background: color-mix(in oklch, rgb(var(--gray-light)) 96%, var(--accent) 4%);
-		color: rgb(var(--black));
+	.pub-year .preview svg {
+		position:absolute; right:.45rem; bottom:.45rem; width:25px; height:25px; padding:5px;
+		background:#1119; border-radius:6px; stroke:white; stroke-width:2; fill:none;
 	}
+	.pub-year .preview img { margin:0; transform:none; }
 
-	.pub-filter__btn--active {
-		background: color-mix(in oklch, var(--accent) 13%, #fff 87%);
-		border-color: color-mix(in oklch, var(--accent) 32%, rgb(var(--gray-light)) 68%);
-		color: color-mix(in oklch, var(--accent) 42%, rgb(var(--black)) 58%);
-		font-weight: 600;
+
+	.pub-preview {
+		position:fixed; margin:auto; width:min(94vw,1100px); max-width:none; padding:0;
+		border:0; background:transparent; text-align:center; overflow:visible;
 	}
+	.pub-preview::backdrop { background:#090d12df; backdrop-filter:blur(10px); }
+	.pub-preview img { max-height:72dvh; max-width:100%; width:auto; margin:auto; border-radius:6px; }
+	.pub-preview p { color:white; font-size:.9rem; margin:1rem 0 0; }
+	.pub-preview button { position:fixed; top:1rem; right:1rem; width:44px; height:44px; border-radius:50%; color:white; background:#ffffff25; font-size:1.6rem; border:0; cursor:pointer; }
+	body:has(.pub-preview[open]) { overflow:hidden; }
+	@media(max-width:719px) {
+		.pub-year { margin-top:1.4rem; }
+		.pub-year .paper-card { padding:1.25rem 0; }
 
-	.pub-filter__btn--active:hover {
-		background: color-mix(in oklch, var(--accent) 18%, #fff 82%);
-		border-color: color-mix(in oklch, var(--accent) 38%, rgb(var(--gray)) 62%);
-		color: color-mix(in oklch, var(--accent) 48%, rgb(var(--black)) 52%);
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.pub-filter__btn {
-			transition: none;
-		}
 	}
 </style>
-
-<script is:inline>
-	(function () {
-		var filterRoot = document.querySelector('.pub-filter');
-		var list = document.querySelector('[data-publication-list]');
-		if (!filterRoot || !list) return;
-
-		var buttons = filterRoot.querySelectorAll('[data-pub-filter]');
-		var cards = list.querySelectorAll('[data-paper-filter]');
-
-		function setActive(activeBtn) {
-			buttons.forEach(function (btn) {
-				btn.classList.toggle('pub-filter__btn--active', btn === activeBtn);
-				btn.setAttribute('aria-selected', btn === activeBtn ? 'true' : 'false');
-			});
-		}
-
-		function applyFilter(filter) {
-			cards.forEach(function (card) {
-				var role = card.getAttribute('data-paper-filter') || '';
-				var show = filter === 'all' || role === filter;
-				if (show) card.removeAttribute('hidden');
-				else card.setAttribute('hidden', '');
-			});
-		}
-
-		buttons.forEach(function (btn) {
-			btn.addEventListener('click', function () {
-				var filter = btn.getAttribute('data-pub-filter') || 'all';
-				setActive(btn);
-				applyFilter(filter);
-			});
-		});
-	})();
-</script>

@@ -22,11 +22,11 @@ import {
 import { getFeaturedPapers } from '../data/papers';
 import { SITE_DESCRIPTION } from '../consts';
 import { siteVisibility } from '../data/siteVisibility';
-import { getListedPosts } from '../utils/posts';
+import { getListedPosts, picks } from '../utils/posts';
 
 const featuredPapers = getFeaturedPapers();
-/** 主页 Blog 预览显示最近几篇 */
-const latestPosts = siteVisibility.blog ? (await getListedPosts()).filter((p) => p.data.featured).slice(0, 5) : [];
+const posts = siteVisibility.blog ? await getListedPosts() : [];
+const selectedPosts = picks.flatMap(([id]) => posts.filter(post => post.id === id));
 ---
 
 <!doctype html>
@@ -60,7 +60,7 @@ const latestPosts = siteVisibility.blog ? (await getListedPosts()).filter((p) =>
 					note={publicationsGlobalNote}
 				/>
 
-				{latestPosts.length > 0 && <HomeBlog posts={latestPosts} />}
+				{selectedPosts.length > 0 && <HomeBlog posts={selectedPosts} />}
 
 				<HomeAcademicService>
 					<HomeServiceContent />
@@ -97,25 +97,19 @@ const latestPosts = siteVisibility.blog ? (await getListedPosts()).filter((p) =>
 </html>
 
 <style>
-	/*
-	 * 主页主栏：同时受「视口比例」与「最大像素」限制（取较小者）
-	 * 改数值：--home-inner-max-pct（建议 80%–90%）、--home-inner-max-px
-	 */
 	main.home {
-		--home-inner-max-pct: 88%;
-		--home-inner-max-px: 1000px;
 		width: 100%;
 		max-width: 100%;
 		box-sizing: border-box;
 		margin-inline: auto;
-		padding: 1.5rem min(1rem, 4vw) 4rem;
+		padding: 1.5rem var(--page-gutter) var(--page-bottom);
 		/* 栏目标题前的编号 01 / 02 … */
 		counter-reset: home-section;
 		/* 社交图标悬停反白时的前景色 */
 		--paper: #fff;
 	}
 	.home__inner {
-		width: min(var(--home-inner-max-pct), var(--home-inner-max-px));
+		width: min(100%, 1000px);
 		max-width: 100%;
 		margin-inline: auto;
 		box-sizing: border-box;
@@ -123,7 +117,7 @@ const latestPosts = siteVisibility.blog ? (await getListedPosts()).filter((p) =>
 
 	/* —— 栏目 —— */
 	:global(.home-section) {
-		margin-bottom: 4rem;
+		margin-bottom: 3rem;
 	}
 	:global(.home-section.will-reveal) {
 		opacity: 0;
@@ -148,7 +142,7 @@ const latestPosts = siteVisibility.blog ? (await getListedPosts()).filter((p) =>
 		margin: 0 0 1.25rem;
 		padding-bottom: 0.6rem;
 		border-bottom: 1px solid rgb(var(--black));
-		font-size: clamp(1.4rem, 3.2vw, 1.65rem);
+		font-size: var(--section-size);
 		font-weight: 700;
 		line-height: 1.15;
 		letter-spacing: -0.025em;

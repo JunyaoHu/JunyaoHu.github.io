@@ -1,4 +1,5 @@
 ---
+import FormattedDate from '../FormattedDate.astro';
 import { NEWS_CATEGORY_META, type NewsItem } from '../../data/homepage';
 
 interface Props {
@@ -53,8 +54,8 @@ for (const n of shown) {
 					{g.items.map((n) => {
 						const meta = NEWS_CATEGORY_META[n.category];
 						return (
-							<li class="home-news__item">
-								<span class="home-news__date">{n.date}</span>
+							<li class="home-news__item" id={groupByYear ? "update-" + items.indexOf(n) : undefined}>
+								<span class="home-news__date"><FormattedDate date={new Date(n.date + "T12:00:00")} short={groupByYear} /></span>
 								<span class="home-news__badge" data-category={n.category}>
 									<span class="home-news__badge-emoji" aria-hidden="true">
 										{meta.emoji}
@@ -193,8 +194,8 @@ for (const n of shown) {
 
 	.home-news__year {
 		margin: 2rem 0 0.4rem;
-		font-size: 1.25rem;
-		font-weight: 700;
+		font-size: var(--year-size);
+		font-weight: 600;
 		line-height: 1.2;
 		color: rgb(var(--black));
 		scroll-margin-top: calc(var(--site-header-height) + 1rem);
@@ -211,7 +212,7 @@ for (const n of shown) {
 	}
 	:global(.home-news__item) {
 		display: grid;
-		grid-template-columns: 6.2rem 5.4rem minmax(0,1fr);
+		grid-template-columns: 6.6rem 5.4rem minmax(0,1fr);
 		column-gap: 0.9rem;
 		row-gap: 0.15rem;
 		align-items: baseline; /* 日期、标签、正文首行共用一条基线 */
@@ -232,7 +233,7 @@ for (const n of shown) {
 	}
 	:global(.home-news__date) {
 		font-weight: 500;
-		font-size: 0.72rem;
+		font-size: var(--meta-size);
 		color: rgb(var(--gray));
 		font-variant-numeric: tabular-nums;
 		letter-spacing: 0;
@@ -262,7 +263,7 @@ for (const n of shown) {
 			margin-right: 0.3em;
 			vertical-align: baseline;
 			padding-top: 0;
-			font-size: 0.6875rem;
+			font-size: var(--meta-size);
 			font-weight: 600;
 			opacity: 0.92;
 		}

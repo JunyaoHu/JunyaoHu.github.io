@@ -28,7 +28,8 @@ import { SITE_DESCRIPTION } from '../consts';
 
 <style>
 	main.not-found-page {
-		min-height: calc(100vh - var(--site-header-height));
+		flex: 1;
+		margin: 0 auto;
 		display: grid;
 		place-items: center;
 		padding: 2rem 1rem 4rem;
@@ -40,7 +41,7 @@ import { SITE_DESCRIPTION } from '../consts';
 		padding: 2.25rem 1.5rem 2rem;
 		border-radius: 14px;
 		border: 1px solid rgba(var(--gray), 0.14);
-		background: rgba(255, 255, 255, 0.72);
+		background: var(--glass);
 		text-align: center;
 		box-shadow: 0 8px 28px rgba(var(--gray), 0.08);
 	}
@@ -76,7 +77,7 @@ import { SITE_DESCRIPTION } from '../consts';
 		padding: 0.58em 1.05em 0.52em;
 		border-radius: 9px;
 		border: 1px solid color-mix(in oklch, var(--accent) 30%, rgba(var(--gray), 0.2) 70%);
-		background: color-mix(in oklch, var(--accent) 12%, #fff 88%);
+		background: color-mix(in srgb, var(--accent) 12%, var(--surface) 88%);
 		color: color-mix(in oklch, var(--accent) 62%, rgb(var(--black)) 38%);
 		font-size: 0.9rem;
 		font-weight: 600;
@@ -85,7 +86,7 @@ import { SITE_DESCRIPTION } from '../consts';
 	}
 
 	.not-found-card__btn:hover {
-		background: color-mix(in oklch, var(--accent) 18%, #fff 82%);
+		background: color-mix(in srgb, var(--accent) 18%, var(--surface) 82%);
 		border-color: color-mix(in oklch, var(--accent) 42%, rgba(var(--gray), 0.2) 58%);
 		transform: translateY(-1px);
 	}
@@ -96,4 +97,3 @@ import { SITE_DESCRIPTION } from '../consts';
 		}
 	}
 </style>
-

@@ -15,15 +15,15 @@ const years = [...new Set(newsItems.map((n) => n.date.slice(0, 4)))];
 	</head>
 	<body>
 		<Header />
-		<main class="news-page">
-			<h1 class="news-page__title">News</h1>
-			<p class="news-page__lead">
+		<main class="page-shell news-page">
+			<h1 class="page-title" lang="en">News</h1>
+			<p class="page-lead news-page__lead">
 				Papers, activities, and other updates since {years[years.length - 1]}, grouped by year.
 			</p>
 			<div class="news-page__body">
-				<nav class="news-page__years" aria-label="Jump to year">
+				<nav class="news-page__years filter-row" aria-label="Jump to year">
 					<span class="news-page__years-label">Jump to year</span>
-					{years.map((y) => <a href={`#y${y}`}>{y}</a>)}
+					{years.map((y) => <a class="year-link" href={`#y${y}`}>{y}</a>)}
 				</nav>
 				<HomeNews items={newsItems} groupByYear />
 			</div>
@@ -33,20 +33,7 @@ const years = [...new Set(newsItems.map((n) => n.date.slice(0, 4)))];
 </html>
 
 <style>
-	main.news-page {
-		width: min(960px, calc(100% - 2rem));
-		max-width: 100%;
-		margin: 0 auto;
-		padding: 2.5rem 1rem 4rem;
-		box-sizing: border-box;
-	}
-	.news-page__title {
-		margin: 0 0 0.4rem;
-		font-size: 1.85rem;
-		font-weight: 700;
-		line-height: 1.2;
-		letter-spacing: -0.02em;
-	}
+
 	.news-page__lead {
 		margin: 0 0 2rem;
 		color: rgb(var(--gray));
@@ -58,55 +45,41 @@ const years = [...new Set(newsItems.map((n) => n.date.slice(0, 4)))];
 		align-items: start;
 	}
 	/* 年份跳转：宽屏固定在左侧，窄屏变成一行 */
-	.news-page__years {
-		position: sticky;
-		top: calc(var(--site-header-height) + 1.5rem);
-		display: flex;
-		flex-direction: column;
-		gap: 0.15rem;
-		border-left: 1px solid rgba(var(--gray), 0.2);
-	}
-	.news-page__years-label {
-		padding: 0 0 0.4rem 0.8rem;
-		font-size: 0.75rem;
-		color: rgb(var(--gray));
-	}
-	.news-page__years a {
-		margin: 0 0 0 -1px;
-		padding: 0.2rem 0.8rem;
-		border-left: 2px solid transparent;
-		border-radius: 0;
-		font-size: 0.9rem;
-		color: rgb(var(--gray));
-		text-decoration: none;
-		font-variant-numeric: tabular-nums;
-	}
-	.news-page__years a:hover {
-		color: rgb(var(--black));
-		border-left-color: var(--accent);
-		background: none;
-	}
-	@media (max-width: 720px) {
-		.news-page__body {
-			grid-template-columns: minmax(0, 1fr);
-			gap: 1.25rem;
+	@media (min-width:721px) {
+		.news-page__years.filter-row {
+			position:sticky;
+			top:calc(var(--site-header-height) + 1.5rem);
+			flex-direction:column;
+			gap:0;
+			border:0;
+			border-left:1px solid rgba(var(--gray),.2);
+			margin:0;
 		}
-		.news-page__years {
-			position: static;
-			flex-direction: row;
-			flex-wrap: wrap;
-			align-items: center;
-			gap: 0.25rem 0.5rem;
-			border-left: 0;
+		.news-page__years-label { padding-left:.8rem; color:rgb(var(--gray)); font-size:var(--label-size); }
+		.news-page__years a.year-link {
+			justify-content:flex-start;
+			border-bottom:0;
+			border-left:2px solid transparent;
+			padding-left:.8rem;
+			font-variant-numeric:tabular-nums;
 		}
-		.news-page__years-label {
-			padding: 0 0.25rem 0 0;
-		}
-		.news-page__years a {
-			margin: 0;
-			padding: 0.15rem 0.6rem;
-			border: 1px solid rgba(var(--gray), 0.2);
-			border-radius: 999px;
-		}
+		.news-page__years a.year-link:is(:hover,[aria-current]) { border-left-color:var(--accent); }
+	}
+	@media (max-width:720px) {
+		.news-page__body { grid-template-columns:minmax(0,1fr); gap:0; }
+		.news-page__lead { margin-bottom:.5rem; }
+		.news-page__years-label { display:none; }
 	}
 </style>
+<script>
+	const years = document.querySelectorAll<HTMLAnchorElement>('.year-link');
+	function markYear() {
+		const active = [...years].find(link => link.hash === location.hash) ?? years[0];
+		for (const link of years) {
+			if (link === active) link.setAttribute('aria-current', 'location');
+			else link.removeAttribute('aria-current');
+		}
+	}
+	window.addEventListener('hashchange', markYear);
+	markYear();
+</script>

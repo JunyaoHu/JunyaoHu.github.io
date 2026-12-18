@@ -1,0 +1,58 @@
+---
+import FormattedDate from './FormattedDate.astro';
+import type { BlogEntry } from '../utils/posts';
+interface Props { posts: BlogEntry[]; hideCategory?: boolean }
+const { posts, hideCategory = false } = Astro.props;
+const yearOf = (p: BlogEntry) => p.data.publishedDate.getFullYear();
+const years = [...new Set(posts.map(yearOf))];
+const inSeries = (p: BlogEntry) => p.id.startsWith('internlm-');
+const archive = years.map(year => {
+  const entries = posts.filter(p => yearOf(p) === year);
+  const series = entries.filter(inSeries);
+  return { year, rows: entries.filter(p => !inSeries(p) || p === series[0])
+    .map(p => inSeries(p) ? series : [p]) };
+});
+---
+{archive.map(({year, rows}) => (
+  <section class="year">
+    <h3>{year}</h3>
+    <div>
+      {rows.map(group => (
+        <div class="row" data-category={group[0].data.category?.trim()} data-count={group.length}>
+          {group.length > 1 ? (
+            <details>
+              <summary>书生大模型实战营 <small>{group.length} 篇</small></summary>
+              {group.map(p => <a href={`/blog/${p.id}/`}>{p.data.title}</a>)}
+            </details>
+          ) : group.map(({id,data}) => (
+            <div class="entry">
+              <FormattedDate date={data.publishedDate} short />
+              <a href={`/blog/${id}/`}>{data.title}</a>
+              {!hideCategory && data.category && <a class="category" href={`/blog/category/${encodeURIComponent(data.category.trim())}/`}>{data.category}</a>}
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  </section>
+))}
+<style>
+  small,.category,.entry :global(time) { color:rgb(var(--gray)); font-size:var(--meta-size); font-weight:500; }
+  h3,summary::marker { color:var(--accent); }
+  a { text-decoration:none; color:inherit; }
+  a:hover,summary:hover { color:var(--accent); }
+  .year:not([hidden]) { display:grid; grid-template-columns:6rem minmax(0,1fr); margin:0; }
+  h3 { font-size:var(--year-size); font-weight:600; line-height:1.5; margin:0; padding-top:1rem; }
+  .row { border-bottom:1px solid rgba(var(--gray),.2); padding:1rem 0; line-height:1.5; overflow-wrap:anywhere; }
+  .entry { display:grid; grid-template-columns:4rem minmax(0,1fr) auto; gap:.75rem; align-items:baseline; }
+  summary { cursor:pointer; font-weight:500; }
+  summary small { float:right; }
+  details a { display:block; padding:.65rem 0 0 1rem; font-size:.9rem; }
+
+  @media(max-width:720px) {
+    .year:not([hidden]) { grid-template-columns:3.25rem minmax(0,1fr); }
+    h3 { font-size:.875rem; }
+    .entry { grid-template-columns:1fr auto; gap:.25rem; }
+    .entry a:not(.category) { grid-column:1/-1; grid-row:2; }
+  }
+</style>

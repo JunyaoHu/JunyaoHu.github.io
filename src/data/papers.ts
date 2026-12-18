@@ -23,6 +23,10 @@ export type PaperLink = {
 
 export type Paper = {
 	venue?: string;
+	bibtex?: { key: string; pages?: string; authors?: string } & (
+		| { booktitle: string }
+		| { journal: string; doi: string }
+	);
 	title: string;
 	authors: PaperAuthor[];
 	tldr?: string;
@@ -85,6 +89,7 @@ function comparePapers(a: Paper, b: Paper) {
 export const papers: Paper[] = [
 	{
 		venue: 'CVPR26W CVEU',
+		bibtex: { key: 'jia2026dramtransfer', booktitle: 'CVPR Workshop on AI for Creative Visual Content Generation, Editing and Understanding (CVEU)' },
 		title:
 			'DRA-MTransfer: Physically Realistic Video Motion Transfer with Dual-Grained Re-Adaptation',
 		featured: false,
@@ -111,6 +116,7 @@ export const papers: Paper[] = [
 	},
 	{
 		venue: 'CVPR26',
+		bibtex: { key: 'hu2026garments2look', booktitle: 'Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)' },
 		title:
 			'Garments2Look: A Multi-Reference Dataset for High-Fidelity Outfit-Level Virtual Try-On with Clothing and Accessories',
 		featured: true,
@@ -146,6 +152,7 @@ export const papers: Paper[] = [
 	},
 	{
 		venue: 'TAFFC26',
+		bibtex: { key: 'jia2026emotiondirector', journal: 'IEEE Transactions on Affective Computing', doi: '10.1109/TAFFC.2026.3734474' },
 		title: 'Emotion-Director: From Emotion-Aware Image Generation to Art Design',
 		featured: false,
 		year: 2026,
@@ -173,6 +180,12 @@ export const papers: Paper[] = [
 	},
 	{
 		venue: 'CVPR24',
+		bibtex: {
+			key: 'zhang2024extdm',
+			booktitle: 'Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)',
+			pages: '19310--19320',
+			authors: 'Zhicheng Zhang and Junyao Hu and Wentao Cheng and Danda Pani Paudel and Jufeng Yang',
+		},
 		title: 'ExtDM: Distribution Extrapolation Diffusion Model for Video Prediction',
 		featured: false,
 		year: 2024,

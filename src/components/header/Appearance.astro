@@ -1,0 +1,63 @@
+---
+const choices = [
+	['system','System','M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18Z'],
+	['light','Light','M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0 M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5'],
+	['dark','Dark','M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z'],
+];
+---
+<details class="appearance">
+	<summary aria-label="Appearance" title="Appearance">
+		{choices.map(([id,,path]) => (
+			<svg class={id} viewBox="0 0 24 24" aria-hidden="true"><path d={path}/>{id === 'system' && <path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" stroke="none"/>}</svg>
+		))}
+	</summary>
+	<div role="group" aria-label="Appearance">
+		{choices.map(([id,label,path]) => (
+			<button type="button" data-appearance-choice={id}>
+				<svg viewBox="0 0 24 24" aria-hidden="true"><path d={path}/>{id === 'system' && <path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" stroke="none"/>}</svg>
+				{label}
+			</button>
+		))}
+	</div>
+</details>
+
+<script>
+	const picker = document.querySelector<HTMLDetailsElement>('.appearance')!;
+	const summary = picker.querySelector('summary')!;
+	function closePicker() {
+		picker.open = false;
+		summary.focus({preventScroll:true});
+	}
+	picker.querySelectorAll('button').forEach(button => button.onclick = () => {
+		document.dispatchEvent(new CustomEvent('appearance-change', {detail:button.dataset.appearanceChoice}));
+		closePicker();
+	});
+	document.addEventListener('click', event => {
+		if (!picker.contains(event.target as Node)) picker.open = false;
+	});
+	document.addEventListener('keydown', event => {
+		if (picker.open && event.key === 'Escape') closePicker();
+	});
+	picker.addEventListener('focusout', event => {
+		if (event.relatedTarget && !picker.contains(event.relatedTarget as Node)) picker.open = false;
+	});
+</script>
+
+<style>
+	.appearance { position:relative; margin-left:.3rem; }
+	summary { display:grid; place-items:center; width:42px; height:44px; cursor:pointer; list-style:none; }
+	summary::-webkit-details-marker { display:none; }
+	svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linejoin:round; stroke-linecap:round; }
+	summary svg { display:none; }
+	:global(html[data-appearance='system']) .system,
+	:global(html[data-appearance='dark']) .dark,
+	:global(html[data-appearance='light']) .light { display:block; }
+	div { position:absolute; top:calc(100% + 6px); right:0; padding:.3rem; min-width:10rem; background:var(--surface); border:1px solid rgba(var(--gray),.22); border-radius:12px; box-shadow:0 10px 30px #0002; }
+	button { display:flex; align-items:center; gap:.7rem; padding:0 .7rem; min-height:44px; width:100%; font:500 .86rem var(--font-sans); color:inherit; background:none; border:none; border-radius:8px; cursor:pointer; }
+	summary:hover,button[aria-pressed=true] { color:var(--accent); }
+	button[aria-pressed=true]::after { content:'✓'; margin-left:auto; }
+	button:hover { background:rgba(var(--gray),.12); }
+	@media(prefers-reduced-motion:no-preference) {
+		details[open] div { animation:reveal-menu .16s ease-out; }
+	}
+</style>

@@ -30,16 +30,17 @@ const description = 'Friends — personal links to people and sites I recommend.
 	</head>
 	<body>
 		<Header />
-		<main class="friends-page">
+		<main class="page-shell friends-page">
 			<div class="friends-page__inner">
 				<header class="friends-hero">
-					<h1 class="friends-hero__title">Friends</h1>
-					<p class="friends-hero__subtitle">Here are my friends — welcome to visit and say hello.</p>
+					<h1 class="page-title" lang="en">Friends</h1>
+					<p class="friends-hero__subtitle">Explore the work of my friends and lab mates.</p>
+				{friendsPageConfig.showCustomContent && <a href="#exchange">Exchange links ↓</a>}
 				</header>
 
 				<FriendsMatrix friends={friends} categories={categories} />
 
-				{friendsPageConfig.showCustomContent && <FriendsApplicationGuide />}
+				{friendsPageConfig.showCustomContent && <div id="exchange"><FriendsApplicationGuide /></div>}
 
 				{
 					friendsPageConfig.showComment && (
@@ -55,39 +56,19 @@ const description = 'Friends — personal links to people and sites I recommend.
 </html>
 
 <style>
-	main.friends-page {
-		width: 100%;
-		max-width: 100%;
-		box-sizing: border-box;
-		margin-inline: auto;
-		padding: 2.5rem min(1rem, 4vw) 3.5rem;
-	}
-
-	.friends-page__inner {
-		width: min(88%, 960px);
-		max-width: 100%;
-		margin-inline: auto;
-		box-sizing: border-box;
-	}
-
 	.friends-hero {
-		margin-bottom: 1.65rem;
+		display: grid;
+		grid-template-columns: 1fr auto;
+		align-items: baseline;
+		margin-bottom: 1.2rem;
 		padding-bottom: 1.35rem;
 		border-bottom: 1px solid rgb(var(--gray-light));
 	}
 
-	.friends-hero__title {
-		margin: 0 0 0.28em;
-		font-size: 1.85rem;
-		font-weight: 700;
-		line-height: 1.2;
-		letter-spacing: -0.02em;
-		color: rgb(var(--black));
-	}
 
 	.friends-hero__subtitle {
 		margin: 0;
-		font-size: 0.9375rem;
+		font-size: var(--lead-size);
 		line-height: 1.55;
 		color: rgb(var(--gray));
 		max-width: 36em;
@@ -101,5 +82,12 @@ const description = 'Friends — personal links to people and sites I recommend.
 
 	.friends-page__comments :global(.comments-section) {
 		margin-bottom: 0;
+	}
+
+	.friends-hero h1 { grid-column: 1 / -1; }
+	.friends-hero a { color: var(--accent); font-size: .85rem; }
+	#exchange { scroll-margin-top: 5rem; }
+	@media(max-width: 600px) {
+		.friends-hero { grid-template-columns: 1fr; row-gap: .4rem; }
 	}
 </style>

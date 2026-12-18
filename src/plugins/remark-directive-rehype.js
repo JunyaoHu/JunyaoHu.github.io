@@ -40,6 +40,20 @@ export function parseDirectiveNode() {
 			) {
 				const name = node.name ? node.name.toLowerCase() : "";
 
+				// Bare numeric suffixes in times and ratios are prose, not HTML tags.
+				if (
+					node.type === "textDirective" &&
+					/^[0-9]/.test(name) &&
+					node.children.length === 0 &&
+					!Object.keys(node.attributes ?? {}).length
+				) {
+					node.type = "text";
+					node.value = ":" + node.name;
+					delete node.name;
+					delete node.attributes;
+					delete node.children;
+					return;
+				}
 				// 检查是否是 Admonition 类型
 				// 仅对 containerDirective 进行 Admonition 转换
 				if (

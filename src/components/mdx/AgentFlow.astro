@@ -169,7 +169,7 @@ const data = { pos, steps: I18N.steps, ui: I18N.ui };
 		padding: 1rem;
 		border: 1px solid rgba(var(--gray), 0.18);
 		border-radius: 12px;
-		background: color-mix(in oklch, #fff 96%, rgb(var(--gray-light)) 4%);
+		background: color-mix(in oklch, var(--surface) 96%, rgb(var(--gray-light)) 4%);
 		outline: none;
 	}
 	.agent-flow:focus-visible {
@@ -249,7 +249,7 @@ const data = { pos, steps: I18N.steps, ui: I18N.ui };
 		padding: 0.45rem 0.65rem;
 		border-radius: 8px;
 		background: rgb(var(--gray-dark));
-		color: #fff;
+		color: var(--surface);
 		font-size: 0.78rem;
 		line-height: 1.45;
 		pointer-events: none;
@@ -337,7 +337,7 @@ const data = { pos, steps: I18N.steps, ui: I18N.ui };
 	}
 	.af-play.is-playing {
 		background: var(--accent);
-		color: #fff;
+		color: var(--surface);
 	}
 	.af-range {
 		flex: 1 1 8rem;
@@ -359,20 +359,20 @@ const data = { pos, steps: I18N.steps, ui: I18N.ui };
 		height: 1.7rem;
 		border-radius: 50%;
 		border: 1px solid rgba(var(--gray), 0.35);
-		background: #fff;
+		background: var(--surface);
 		color: rgb(var(--gray));
 		font-size: 0.72rem;
 		cursor: pointer;
 		transition: background 0.2s, color 0.2s, border-color 0.2s;
 	}
 	.af-timeline button.is-done {
-		border-color: color-mix(in oklch, var(--accent) 50%, #fff 50%);
+		border-color: color-mix(in oklch, var(--accent) 50%, var(--surface) 50%);
 		color: var(--accent);
 	}
 	.af-timeline button.is-current {
 		background: var(--accent);
 		border-color: var(--accent);
-		color: #fff;
+		color: var(--surface);
 	}
 	.af-hint {
 		margin-top: 0.5rem;

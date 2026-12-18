@@ -235,7 +235,7 @@ const siteRows = friendsSiteCopyFields.map((field) => ({
 		padding: 1.2rem 1.25rem;
 		border-radius: 14px;
 		border: 1px solid rgba(var(--gray), 0.11);
-		background: color-mix(in oklch, #fff 93%, rgb(var(--gray-light)) 7%);
+		background: color-mix(in srgb, var(--surface) 93%, rgb(var(--gray-light)) 7%);
 		box-shadow: 0 1px 2px rgba(var(--black), 0.03);
 		transition:
 			border-color 0.2s ease,
@@ -301,7 +301,7 @@ const siteRows = friendsSiteCopyFields.map((field) => ({
 		gap: 0.5rem 0.65rem;
 		padding: 0.55rem 0.65rem;
 		border-radius: 8px;
-		background: color-mix(in oklch, #fff 90%, rgb(var(--gray-light)) 10%);
+		background: color-mix(in srgb, var(--surface) 90%, rgb(var(--gray-light)) 10%);
 		border: 1px solid rgba(var(--gray), 0.09);
 		max-width: 100%;
 		box-sizing: border-box;
@@ -369,7 +369,7 @@ const siteRows = friendsSiteCopyFields.map((field) => ({
 		line-height: 0;
 		border-radius: 6px;
 		border: 1px solid rgba(var(--gray), 0.15);
-		background: color-mix(in oklch, #fff 88%, rgb(var(--gray-light)) 12%);
+		background: color-mix(in srgb, var(--surface) 88%, rgb(var(--gray-light)) 12%);
 		color: rgb(var(--gray-dark));
 		cursor: pointer;
 		transition:
@@ -386,7 +386,7 @@ const siteRows = friendsSiteCopyFields.map((field) => ({
 
 	.friends-copy-btn:hover {
 		border-color: color-mix(in oklch, var(--accent) 28%, rgb(var(--gray)) 72%);
-		background: color-mix(in oklch, var(--accent) 8%, #fff 92%);
+		background: color-mix(in srgb, var(--accent) 8%, var(--surface) 92%);
 	}
 
 	.friends-copy-btn__icon {
@@ -397,7 +397,7 @@ const siteRows = friendsSiteCopyFields.map((field) => ({
 
 	.friends-copy-btn__icon--success {
 		display: none;
-		color: rgb(22, 120, 65);
+		color: var(--success);
 	}
 
 	.friends-copy-btn--copied .friends-copy-btn__icon--idle {
@@ -499,7 +499,7 @@ const siteRows = friendsSiteCopyFields.map((field) => ({
 		height: 1.65rem;
 		border-radius: 999px;
 		background: color-mix(in oklch, var(--accent) 55%, rgb(var(--gray-dark)) 45%);
-		color: #fff;
+		color: var(--surface);
 		font-size: 0.65rem;
 		font-weight: 700;
 		display: flex;
@@ -582,7 +582,7 @@ const siteRows = friendsSiteCopyFields.map((field) => ({
 		min-width: 0;
 		border-radius: 8px;
 		border: 1px solid rgba(var(--gray), 0.09);
-		background: color-mix(in oklch, #fff 95%, rgb(var(--gray-light)) 5%);
+		background: color-mix(in srgb, var(--surface) 95%, rgb(var(--gray-light)) 5%);
 		overflow: hidden;
 	}
 
@@ -593,7 +593,7 @@ const siteRows = friendsSiteCopyFields.map((field) => ({
 		gap: 0.5rem;
 		padding: 0.45rem 0.55rem;
 		border-bottom: 1px solid rgba(var(--gray), 0.08);
-		background: color-mix(in oklch, #fff 92%, rgb(var(--gray-light)) 8%);
+		background: color-mix(in srgb, var(--surface) 92%, rgb(var(--gray-light)) 8%);
 		min-width: 0;
 	}
 
@@ -628,7 +628,7 @@ const siteRows = friendsSiteCopyFields.map((field) => ({
 		overflow-x: auto;
 		box-sizing: border-box;
 		-webkit-overflow-scrolling: touch;
-		background: color-mix(in oklch, #fff 91%, rgb(var(--gray-light)) 9%);
+		background: color-mix(in srgb, var(--surface) 91%, rgb(var(--gray-light)) 9%);
 	}
 
 	.friends-exchange__notes {
@@ -636,7 +636,7 @@ const siteRows = friendsSiteCopyFields.map((field) => ({
 		padding: 1.2rem 1.25rem;
 		border-radius: 14px;
 		border: 1px solid rgba(var(--gray), 0.11);
-		background: color-mix(in oklch, #fff 94%, rgb(var(--gray-light)) 6%);
+		background: color-mix(in srgb, var(--surface) 94%, rgb(var(--gray-light)) 6%);
 		box-shadow: 0 1px 2px rgba(var(--black), 0.03);
 		max-width: 100%;
 		min-width: 0;

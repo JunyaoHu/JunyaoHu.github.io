@@ -16,3 +16,8 @@ export async function getListedPosts(): Promise<BlogEntry[]> {
 export async function getTranslationOf(id: string): Promise<BlogEntry | undefined> {
 	return (await getCollection('blog')).find((p) => p.data.translationOf === id);
 }
+
+export const picks = [
+  ['2025-review', '远近之间', '2025 年度总结，回看 AI 时代的生活与工作。'],
+  ['advice-for-freshman-2022', '端正奋斗心态，追寻自身热爱', '写给大学新生的朋辈指导讲座文字稿。'],
+];

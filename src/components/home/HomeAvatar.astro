@@ -112,8 +112,8 @@ function socialTargetBlank(s: SocialLink) {
 		grid-template-columns: minmax(0, 1fr) clamp(9rem, 22%, 12.5rem);
 		gap: 2rem clamp(1.75rem, 6vw, 5rem);
 		align-items: center;
-		margin-bottom: 3.5rem;
-		padding: clamp(2rem, 5vw, 4rem) 0 0;
+		margin-bottom: 2.25rem;
+		padding: clamp(1rem, 2vw, 2rem) 0 0;
 	}
 
 	/* —— 名字上方的一行小字：身份 / 单位，前面一小段横线 —— */
@@ -140,7 +140,7 @@ function socialTargetBlank(s: SocialLink) {
 	.home-hero__name {
 		margin: 0 0 0.8rem;
 		font-size: clamp(1.75rem, 4vw, 2.25rem);
-		font-weight: 700;
+		font-weight: 800;
 		line-height: 1.1;
 		letter-spacing: -0.03em;
 		color: rgb(var(--black));
@@ -194,7 +194,7 @@ function socialTargetBlank(s: SocialLink) {
 		flex-wrap: wrap;
 		align-items: center;
 		gap: 0.5rem;
-		margin: 1.75rem 0 0;
+		margin: 1.25rem 0 0;
 		padding: 0;
 		list-style: none;
 	}
@@ -230,7 +230,7 @@ function socialTargetBlank(s: SocialLink) {
 		padding: 0.3em 0.65em;
 		border-radius: 4px;
 		background: rgb(var(--black));
-		color: #fff;
+		color: var(--surface);
 		font-size: 0.75rem;
 		line-height: 1.4;
 		white-space: nowrap;
@@ -299,10 +299,9 @@ function socialTargetBlank(s: SocialLink) {
 	}
 	.home-hero__updated {
 		margin: 1.6rem 0 0;
-		font-size: 0.62rem;
+		font-size: var(--label-size);
 		font-weight: 500;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
+		font-variant-numeric: tabular-nums;
 		line-height: 1.4;
 		color: rgb(var(--gray));
 	}
@@ -331,7 +330,7 @@ function socialTargetBlank(s: SocialLink) {
 				'social social';
 			gap: 0 clamp(1.1rem, 4vw, 1.75rem);
 			align-items: center;
-			padding-top: 1.75rem;
+			padding-top: .75rem;
 		}
 		.home-hero__text {
 			display: contents;

@@ -1,4 +1,5 @@
 ---
+import Appearance from './Appearance.astro';
 import HeaderLink from '../HeaderLink.astro';
 import CommandPalette from '../CommandPalette.astro';
 import { siteVisibility } from '../../data/siteVisibility';
@@ -14,6 +15,7 @@ import { siteVisibility } from '../../data/siteVisibility';
 </div>
 
 <CommandPalette />
+<Appearance />
 
 <button id="nav-toggle" aria-label="Toggle navigation" aria-expanded="false">
 	<span class="bar"></span>
@@ -31,7 +33,7 @@ import { siteVisibility } from '../../data/siteVisibility';
 		padding: 0.08em 0.5em 0;
 		font-weight: 500;
 		line-height: 1.1;
-		color: var(--black);
+		color: rgb(var(--black));
 		border-bottom: 4px solid transparent;
 		text-decoration: none;
 		transition: border-bottom-color 0.2s ease, color 0.2s ease;
@@ -42,11 +44,15 @@ import { siteVisibility } from '../../data/siteVisibility';
 	.internal-links a.active {
 		font-weight: 700;
 		text-decoration: none;
-		border-bottom-color: var(--accent);
+		border-bottom-color: transparent;
 	}
 
 	.internal-links {
 		margin-left: auto;
+		white-space: nowrap;
+	}
+	@media (min-width: 641px) and (max-width: 50em) {
+		.internal-links a { padding-inline: .35em; font-size: .9rem; }
 	}
 	/* 汉堡按钮 — 桌面端隐藏 */
 	#nav-toggle {
@@ -99,7 +105,7 @@ import { siteVisibility } from '../../data/siteVisibility';
 			left: 0;
 			right: 0;
 			flex-direction: column;
-			background: white;
+			background: var(--surface);
 			box-shadow: 0 4px 12px rgba(var(--black), 8%);
 			padding: 0.5em 0 1em;
 			border-top: 1px solid rgba(var(--black), 6%);
