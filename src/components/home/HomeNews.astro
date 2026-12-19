@@ -66,7 +66,6 @@ for (const n of shown) {
 									<details class="home-news__text home-news__details">
 										<summary>
 											{n.html ? <span set:html={withNewTab(n.html)} /> : <span>{n.text}</span>}
-											<span class="home-news__chevron" aria-hidden="true" />
 										</summary>
 										<ul class="home-news__papers">
 											{n.papers.map((p) => (
@@ -160,11 +159,15 @@ for (const n of shown) {
 	.home-news__details > summary {
 		list-style: none;
 		cursor: pointer;
+		caret-color: transparent;
 	}
 	.home-news__details > summary::-webkit-details-marker {
 		display: none;
 	}
-	.home-news__chevron {
+	.home-news__details > summary::after {
+		content: "";
+		pointer-events: none;
+		user-select: none;
 		display: inline-block;
 		width: 0.4em;
 		height: 0.4em;
@@ -174,10 +177,10 @@ for (const n of shown) {
 		transform: translateY(-0.2em) rotate(45deg);
 		transition: transform 0.15s ease;
 	}
-	.home-news__details[open] .home-news__chevron {
+	.home-news__details[open] > summary::after {
 		transform: translateY(0.05em) rotate(-135deg);
 	}
-	.home-news__details > summary:hover .home-news__chevron {
+	.home-news__details > summary:hover::after {
 		border-color: rgb(var(--black));
 	}
 	.home-news__papers {
