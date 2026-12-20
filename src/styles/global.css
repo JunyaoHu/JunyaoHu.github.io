@@ -33,9 +33,10 @@
 	/* 用在需要读得清的小字上（编号、标签），目前和主色相同 */
 	--accent-ink: #1f6b62;
 	/* 全站正文和标题共用的无衬线字体：西文 Inter，中文落到各系统自带的黑体 */
-	--font-sans:
-		'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', 'PingFang SC',
+	--font-sans-fallback:
+		'Inter', system-ui, -apple-system, 'Segoe UI', 'PingFang SC',
 		'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+	--font-sans: 'Inter Variable', var(--font-sans-fallback);
 	/* 与 Firefly 等主题的 spoiler 变量对齐 */
 	--black: 15, 18, 25;
 	/* 灰阶用接近中性的冷灰（原来偏蓝紫：96,115,159 / 34,41,57） */

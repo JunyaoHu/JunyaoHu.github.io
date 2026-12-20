@@ -1,4 +1,6 @@
 ---
+import interRegular from '@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2?url';
+import interItalic from '@fontsource-variable/inter/files/inter-latin-opsz-italic.woff2?url';
 import BaseHead from '../components/BaseHead.astro';
 import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
@@ -33,6 +35,8 @@ const selectedPosts = picks.flatMap(([id]) => posts.filter(post => post.id === i
 <html lang="en">
 	<head>
 		<BaseHead title="Home" description={SITE_DESCRIPTION} />
+		<link rel="preload" href={interRegular} as="font" type="font/woff2" crossorigin />
+		<link rel="preload" href={interItalic} as="font" type="font/woff2" crossorigin />
 	</head>
 	<body>
 		<Header />

@@ -107,7 +107,23 @@ function socialTargetBlank(s: SocialLink) {
 </script>
 
 <style>
+	/* 复用全站的 Inter 文件。若首屏来不及加载，本次浏览保留回退字体，避免介绍重新换行。 */
+	@font-face {
+		font-family: 'Inter Profile';
+		font-weight: 100 900;
+		font-display: optional;
+		src: url('@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2') format('woff2');
+	}
+	@font-face {
+		font-family: 'Inter Profile';
+		font-style: italic;
+		font-weight: 100 900;
+		font-display: optional;
+		src: url('@fontsource-variable/inter/files/inter-latin-opsz-italic.woff2') format('woff2');
+	}
+
 	.home-hero {
+		font-family: 'Inter Profile', var(--font-sans-fallback);
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) clamp(9rem, 22%, 12.5rem);
 		gap: 2rem clamp(1.75rem, 6vw, 5rem);
@@ -177,7 +193,8 @@ function socialTargetBlank(s: SocialLink) {
 		color: var(--link-text);
 	}
 	.home-hero__bio {
-		max-width: 62ch;
+		/* 与 Inter 下原来的 62ch 等宽，不随字体的数字字宽变化。 */
+		max-width: 39em;
 		line-height: 1.75;
 	}
 	.home-hero__bio :global(p) {
