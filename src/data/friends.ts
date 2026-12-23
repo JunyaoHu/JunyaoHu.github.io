@@ -540,6 +540,15 @@ export const friendsConfig: FriendLink[] = [
 		"category": "AIGC",
 		"weight": 1,
 		"enabled": true
+	},
+	{
+		"title": "Orion",
+		"imgurl": "https://avatars.githubusercontent.com/u/105584784?v=4",
+		"desc": "@Orion2AI",
+		"siteurl": "https://github.com/Orion2AI",
+		"category": "AI Foundations & Science",
+		"weight": 1,
+		"enabled": true
 	}
 ];
 
